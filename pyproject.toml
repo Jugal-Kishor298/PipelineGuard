@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pipelineguard"
+version = "0.2.0"
+description = "Bounded agentic incident root-cause diagnostics for Git repositories and JSONL request logs."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Jugal-Kishor298", email = "projectusage298@gmail.com"},
+]
+dependencies = [
+    "pydantic>=2.0",
+    "pyyaml>=6.0",
+    "rich>=13.0",
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+ui = [
+    "streamlit>=1.30",
+    "pandas>=2.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+pipelineguard = "pipeline_guard.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["pipeline_guard*"]
+
+[tool.setuptools.package-data]
+"pipeline_guard.prompts" = ["*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

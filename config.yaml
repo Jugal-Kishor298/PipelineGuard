@@ -1,0 +1,19 @@
+# PipelineGuard Configuration
+# Pinned model details
+
+llm:
+  provider: "ollama"
+  model: "qwen2.5:7b"
+  digest: "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e"
+  temperature: 0.0
+  seed: 42
+  max_tool_calls: 8
+  ollama_url: "http://localhost:11434"
+
+baseline:
+  enabled: true
+
+evaluation:
+  dev_scenarios_path: "eval/scenarios/dev"
+  heldout_scenarios_path: "eval/scenarios/heldout"
+  runs_dir: "eval/runs"

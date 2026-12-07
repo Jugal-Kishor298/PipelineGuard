@@ -1,0 +1,75 @@
+# ------------------------------------------
+# Environment & Secret Credentials
+# ------------------------------------------
+.env
+.env.local
+.env.*.local
+!.env.example
+secrets.toml
+.streamlit/secrets.toml
+
+# ------------------------------------------
+# Virtual Environments
+# ------------------------------------------
+.venv/
+venv/
+ENV/
+env.bak/
+venv.bak/
+bin/
+include/
+lib/
+lib64/
+
+# ------------------------------------------
+# Python Bytecode & Cache Directories
+# ------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints
+
+# ------------------------------------------
+# Temporary Data & Scratch Log Files
+# ------------------------------------------
+scratch/
+tmp/
+*.log
+.tempmediaStorage/
+
+# ------------------------------------------
+# IDE & System Specific Files
+# ------------------------------------------
+.vscode/
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ------------------------------------------
+# Distribution & Build Packaging
+# ------------------------------------------
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+docs/
+logs/
