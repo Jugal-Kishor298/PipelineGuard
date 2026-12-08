@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S04_MEMORY_LEAK",
+  "split": "dev",
+  "category": "cat-1",
+  "name": "Worker OOM Crash After Unbounded List Accumulation",
+  "anomaly": {
+    "service": "worker-service",
+    "endpoint": "job-processor",
+    "metric": "oom_crash_rate",
+    "observed_value": 0.95,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "c9103e2",
+      "timestamp": "2026-11-18T09:00:00Z",
+      "author": "eve@company.com",
+      "message": "perf(worker): accumulate results in memory before batch write",
+      "files_touched": [
+        "services/worker/job_processor.py"
+      ],
+      "diff": "+  results = []\n   for item in stream:\n-      write_to_db(item)\n+      results.append(transform(item))\n+  bulk_write(results)  # BUG: list never cleared between jobs",
+      "service_refs": [
+        "worker-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "c9103e2",
+    "mechanism_keywords": [
+      "accumulate",
+      "list",
+      "memory",
+      "batch"
+    ]
+  }
+}

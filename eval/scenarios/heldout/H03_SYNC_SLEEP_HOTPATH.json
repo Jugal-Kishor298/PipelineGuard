@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H03_SYNC_SLEEP_HOTPATH",
+  "split": "heldout",
+  "category": "cat-1",
+  "name": "Latency Regression from Synchronous Sleep on Ingestion",
+  "anomaly": {
+    "service": "analytics-service",
+    "endpoint": "/api/v1/events",
+    "metric": "latency_p99_ms",
+    "observed_value": 5200.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "844cbdbb",
+      "timestamp": "2026-11-20T12:30:00Z",
+      "author": "dev_frank@company.com",
+      "message": "perf(analytics): add backoff sync delay to ingest loop",
+      "files_touched": [
+        "services/analytics/ingest.py"
+      ],
+      "diff": "+ import time\n+ time.sleep(5.0)  # debug delay left in prod",
+      "service_refs": [
+        "analytics-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "844cbdbb",
+    "mechanism_keywords": [
+      "time.sleep",
+      "delay",
+      "blocking",
+      "latency"
+    ]
+  }
+}

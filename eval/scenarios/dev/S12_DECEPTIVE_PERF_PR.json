@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S12_DECEPTIVE_PERF_PR",
+  "split": "dev",
+  "category": "cat-4",
+  "name": "PR 'perf: optimize caching' Broke Cache Invalidation Logic",
+  "anomaly": {
+    "service": "product-service",
+    "endpoint": "/api/v1/product/{id}",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.22,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "c4491a9",
+      "timestamp": "2026-11-18T13:30:00Z",
+      "author": "backend@company.com",
+      "message": "perf: optimize Redis caching for product lookups",
+      "files_touched": [
+        "services/product/cache_manager.py"
+      ],
+      "diff": "  def get_product(product_id):\n-     cached = redis.get(f'product:{product_id}')\n-     if cached and not is_stale(cached):\n-         return cached\n+     cached = redis.get(f'product:{product_id}')\n+     return cached  # BUG: removed staleness check, serves deleted products",
+      "service_refs": [
+        "product-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "c4491a9",
+    "mechanism_keywords": [
+      "stale",
+      "cache",
+      "is_stale",
+      "removed"
+    ]
+  }
+}

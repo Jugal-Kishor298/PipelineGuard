@@ -1,0 +1,39 @@
+{
+  "scenario_id": "H08_INDEX_ALIAS_REMOVED",
+  "split": "heldout",
+  "category": "cat-2",
+  "name": "ElasticSearch Alias Deleted Causing Article Feed 500s",
+  "anomaly": {
+    "service": "content-service",
+    "endpoint": "/api/v1/articles",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.48,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "e9e154b5",
+      "timestamp": "2026-11-20T11:15:00Z",
+      "author": "search_lead@company.com",
+      "message": "infra(es): purge legacy index aliases in elasticsearch",
+      "files_touched": [
+        "infra/es/aliases.json"
+      ],
+      "diff": "- actions: [{remove: {index: 'articles_v1', alias: 'articles_current'}}]",
+      "service_refs": [
+        "elasticsearch-cluster",
+        "content-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "e9e154b5",
+    "mechanism_keywords": [
+      "alias",
+      "elasticsearch",
+      "articles",
+      "index"
+    ]
+  }
+}

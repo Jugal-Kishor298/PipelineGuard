@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H04_KEY_ERROR_PAYLOAD",
+  "split": "heldout",
+  "category": "cat-1",
+  "name": "KeyError in Push Notification Serializer",
+  "anomaly": {
+    "service": "notification-service",
+    "endpoint": "/api/v1/push",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.55,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "f7359927",
+      "timestamp": "2026-11-20T13:45:00Z",
+      "author": "dev_grace@company.com",
+      "message": "feat(push): access strict device_token field directly",
+      "files_touched": [
+        "services/notification/push.py"
+      ],
+      "diff": "- token = payload.get('device_token', '')\n+ token = payload['device_token']  # crashes on web push",
+      "service_refs": [
+        "notification-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "f7359927",
+    "mechanism_keywords": [
+      "KeyError",
+      "device_token",
+      "payload",
+      "crash"
+    ]
+  }
+}

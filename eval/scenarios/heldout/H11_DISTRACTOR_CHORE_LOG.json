@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H11_DISTRACTOR_CHORE_LOG",
+  "split": "heldout",
+  "category": "cat-3",
+  "name": "Chore Logging Distractor vs Causal Ingestion Worker Crash",
+  "anomaly": {
+    "service": "analytics-service",
+    "endpoint": "/api/v1/events",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.44,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "82cd7c90",
+      "timestamp": "2026-11-20T16:00:00Z",
+      "author": "dev_elena@company.com",
+      "message": "chore(analytics): change log level from DEBUG to INFO",
+      "files_touched": [
+        "services/analytics/config.yaml"
+      ],
+      "diff": "- log_level: DEBUG\n+ log_level: INFO",
+      "service_refs": [
+        "analytics-service"
+      ]
+    },
+    {
+      "commit_id": "de18f0c2",
+      "timestamp": "2026-11-20T15:20:00Z",
+      "author": "dev_dan@company.com",
+      "message": "feat(analytics): add payload signature validation",
+      "files_touched": [
+        "services/analytics/validator.py"
+      ],
+      "diff": "+ if hmac.compare_digest(sig, None): # TypeError argument 2 must be bytes",
+      "service_refs": [
+        "analytics-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "de18f0c2",
+    "mechanism_keywords": [
+      "hmac",
+      "None",
+      "TypeError",
+      "signature"
+    ]
+  }
+}

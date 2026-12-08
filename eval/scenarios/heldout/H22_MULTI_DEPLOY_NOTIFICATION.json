@@ -1,0 +1,64 @@
+{
+  "scenario_id": "H22_MULTI_DEPLOY_NOTIFICATION",
+  "split": "heldout",
+  "category": "cat-6",
+  "name": "3 Push Service Commits: Only Template Formatter Crash Causal",
+  "anomaly": {
+    "service": "notification-service",
+    "endpoint": "/api/v1/push",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.38,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "e75d0cfe",
+      "timestamp": "2026-11-20T17:10:00Z",
+      "author": "dev_hannah@company.com",
+      "message": "chore: update logging format to json",
+      "files_touched": [
+        "services/notification/log.py"
+      ],
+      "diff": "+ logging.basicConfig(format='%(message)s')",
+      "service_refs": [
+        "notification-service"
+      ]
+    },
+    {
+      "commit_id": "4fb46330",
+      "timestamp": "2026-11-20T16:50:00Z",
+      "author": "dev_ian@company.com",
+      "message": "feat(notification): format message with string template",
+      "files_touched": [
+        "services/notification/template.py"
+      ],
+      "diff": "- return template.format(**kwargs)\n+ return template % kwargs # TypeError: not enough arguments for format string",
+      "service_refs": [
+        "notification-service"
+      ]
+    },
+    {
+      "commit_id": "fdd26065",
+      "timestamp": "2026-11-20T16:00:00Z",
+      "author": "dev_elena@company.com",
+      "message": "chore: bump certifi version",
+      "files_touched": [
+        "services/notification/requirements.txt"
+      ],
+      "diff": "- certifi==2023.7.22\n+ certifi==2023.7.23",
+      "service_refs": [
+        "notification-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "4fb46330",
+    "mechanism_keywords": [
+      "TypeError",
+      "format",
+      "template",
+      "string"
+    ]
+  }
+}

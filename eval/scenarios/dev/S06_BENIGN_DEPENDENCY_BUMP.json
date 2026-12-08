@@ -1,0 +1,39 @@
+{
+  "scenario_id": "S06_BENIGN_DEPENDENCY_BUMP",
+  "split": "dev",
+  "category": "cat-5",
+  "name": "Dependency Version Bump with No Logic Changes",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/token",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.004,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "a882c91",
+      "timestamp": "2026-11-18T13:00:00Z",
+      "author": "devops@company.com",
+      "message": "chore(deps): bump pyjwt from 2.6.0 to 2.8.0",
+      "files_touched": [
+        "requirements.txt",
+        "pyproject.toml"
+      ],
+      "diff": "- pyjwt==2.6.0\n+ pyjwt==2.8.0",
+      "service_refs": [
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "baseline",
+      "normal",
+      "version bump",
+      "no logic"
+    ]
+  }
+}

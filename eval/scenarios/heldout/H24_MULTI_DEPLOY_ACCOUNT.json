@@ -1,0 +1,64 @@
+{
+  "scenario_id": "H24_MULTI_DEPLOY_ACCOUNT",
+  "split": "heldout",
+  "category": "cat-6",
+  "name": "Account Multi-Deploy: Avatar S3 Endpoint URL Parsing Bug Causal",
+  "anomaly": {
+    "service": "account-service",
+    "endpoint": "/api/v1/profile",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.3,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "a01290ff",
+      "timestamp": "2026-11-20T18:45:00Z",
+      "author": "dev_hannah@company.com",
+      "message": "chore: bump pytest version in dev requirements",
+      "files_touched": [
+        "requirements-dev.txt"
+      ],
+      "diff": "- pytest==7.4.0\n+ pytest==7.4.2",
+      "service_refs": [
+        "account-service"
+      ]
+    },
+    {
+      "commit_id": "279897f3",
+      "timestamp": "2026-11-20T18:15:00Z",
+      "author": "dev_elena@company.com",
+      "message": "feat(account): parse s3 avatar presigned url",
+      "files_touched": [
+        "services/account/avatar.py"
+      ],
+      "diff": "- url = s3.generate_url(user_id)\n+ url = s3_bucket + user_id # TypeError: unsupported operand type for +: 'NoneType' and 'str'",
+      "service_refs": [
+        "account-service"
+      ]
+    },
+    {
+      "commit_id": "4a8fd206",
+      "timestamp": "2026-11-20T17:30:00Z",
+      "author": "dev_ian@company.com",
+      "message": "docs: document profile endpoint response headers",
+      "files_touched": [
+        "docs/profile.md"
+      ],
+      "diff": "+ Cache-Control: max-age=3600",
+      "service_refs": [
+        "account-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "279897f3",
+    "mechanism_keywords": [
+      "NoneType",
+      "s3_bucket",
+      "avatar",
+      "TypeError"
+    ]
+  }
+}

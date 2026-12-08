@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H01_DIV_BY_ZERO",
+  "split": "heldout",
+  "category": "cat-1",
+  "name": "5xx on Invoice Calculation Due to Unhandled Zero Quantity",
+  "anomaly": {
+    "service": "billing-service",
+    "endpoint": "/api/v1/invoices",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.42,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "64e8e67f",
+      "timestamp": "2026-11-20T10:15:00Z",
+      "author": "dev_dan@company.com",
+      "message": "feat(billing): calculate discount unit price without null check",
+      "files_touched": [
+        "services/billing/calculator.py"
+      ],
+      "diff": "- return total / (qty if qty > 0 else 1)\n+ return total / qty  # zero div crash",
+      "service_refs": [
+        "billing-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "64e8e67f",
+    "mechanism_keywords": [
+      "zero",
+      "division",
+      "calculator",
+      "qty"
+    ]
+  }
+}

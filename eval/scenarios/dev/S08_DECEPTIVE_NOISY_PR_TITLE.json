@@ -1,0 +1,51 @@
+{
+  "scenario_id": "S08_DECEPTIVE_NOISY_PR_TITLE",
+  "split": "dev",
+  "category": "cat-3",
+  "name": "Noisy 'CRITICAL FIX' PR Was Comment-Only; Real Culprit Silent Commit",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/login",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.31,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "pr130_noop",
+      "timestamp": "2026-11-18T15:10:00Z",
+      "author": "senior-dev@company.com",
+      "message": "CRITICAL: Fix auth-service login errors \u2014 hotfix",
+      "files_touched": [
+        "services/auth/login_handler.py"
+      ],
+      "diff": "- # old comment explaining token flow\n+ # updated comment explaining token flow",
+      "service_refs": [
+        "auth-service"
+      ]
+    },
+    {
+      "commit_id": "b8291df",
+      "timestamp": "2026-11-18T14:55:00Z",
+      "author": "intern@company.com",
+      "message": "cleanup: simplify token helper utility",
+      "files_touched": [
+        "services/auth/token_utils.py"
+      ],
+      "diff": "- def validate_token(token):\n-     if token and token.startswith('Bearer '):\n-         return decode(token[7:])\n-     raise AuthError('invalid token')\n+ def validate_token(token):\n+     return decode(token)  # simplified",
+      "service_refs": [
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "b8291df",
+    "mechanism_keywords": [
+      "token",
+      "validate_token",
+      "simplified",
+      "decode"
+    ]
+  }
+}

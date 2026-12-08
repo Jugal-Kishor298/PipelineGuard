@@ -1,0 +1,66 @@
+{
+  "scenario_id": "S15_MULTIPLE_DEPLOYS_ONE_CAUSAL",
+  "split": "dev",
+  "category": "cat-6",
+  "name": "Three Same-Day Deploys \u2014 Only Retry Logic Change Was Causal",
+  "anomaly": {
+    "service": "order-service",
+    "endpoint": "/api/v1/orders",
+    "metric": "latency_p99_ms",
+    "observed_value": 12000.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "style_fix_01",
+      "timestamp": "2026-11-18T09:00:00Z",
+      "author": "ci-bot@company.com",
+      "message": "style: fix import ordering in order service",
+      "files_touched": [
+        "services/order/order_service.py"
+      ],
+      "diff": "# import reorder only",
+      "service_refs": [
+        "order-service"
+      ]
+    },
+    {
+      "commit_id": "f55209c",
+      "timestamp": "2026-11-18T11:00:00Z",
+      "author": "backend@company.com",
+      "message": "feat(order): add exponential backoff retry on payment failure",
+      "files_touched": [
+        "services/order/payment_client.py"
+      ],
+      "diff": "- attempts = 1\n+ attempts = 10\n+ delay = exponential_backoff(attempt)  # BUG: 10 retries with no jitter stacks timeouts",
+      "service_refs": [
+        "order-service",
+        "payment-service"
+      ]
+    },
+    {
+      "commit_id": "readme_upd",
+      "timestamp": "2026-11-18T12:00:00Z",
+      "author": "docs@company.com",
+      "message": "docs: update order service README with new env vars",
+      "files_touched": [
+        "services/order/README.md"
+      ],
+      "diff": "+ ORDER_RETRY_MAX: maximum retry attempts",
+      "service_refs": [
+        "order-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "f55209c",
+    "mechanism_keywords": [
+      "retry",
+      "exponential",
+      "attempts",
+      "10",
+      "backoff"
+    ]
+  }
+}

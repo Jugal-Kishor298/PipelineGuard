@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H18_SRE_THRESHOLD_ALERT",
+  "split": "heldout",
+  "category": "cat-5",
+  "name": "Latency Alert Triggered by Overly Sensitive P95 Threshold",
+  "anomaly": {
+    "service": "recommendation-service",
+    "endpoint": "/api/v1/feed",
+    "metric": "latency_p95_ms",
+    "observed_value": 145.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "0a0c087f",
+      "timestamp": "2026-11-20T07:00:00Z",
+      "author": "sre_monitor@company.com",
+      "message": "monitoring: set experimental p95 alert threshold to 120ms",
+      "files_touched": [
+        "infra/monitoring/recs_slo.yaml"
+      ],
+      "diff": "- alert_threshold_p95: 350ms\n+ alert_threshold_p95: 120ms",
+      "service_refs": [
+        "monitoring-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "threshold",
+      "monitoring",
+      "normal range",
+      "alert"
+    ]
+  }
+}

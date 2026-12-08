@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H12_DISTRACTOR_UNRELATED_EP",
+  "split": "heldout",
+  "category": "cat-3",
+  "name": "Admin Endpoint Distractor vs Public Feed Crash",
+  "anomaly": {
+    "service": "recommendation-service",
+    "endpoint": "/api/v1/feed",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.31,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "28735cba",
+      "timestamp": "2026-11-20T17:00:00Z",
+      "author": "dev_grace@company.com",
+      "message": "feat(recommendation): add internal /admin/debug endpoint",
+      "files_touched": [
+        "services/recommendation/admin.py"
+      ],
+      "diff": "+ @router.get('/admin/debug')\n+ def debug(): return {'ok': True}",
+      "service_refs": [
+        "recommendation-service"
+      ]
+    },
+    {
+      "commit_id": "6f7465b2",
+      "timestamp": "2026-11-20T16:15:00Z",
+      "author": "dev_hannah@company.com",
+      "message": "feat(recommendation): vector dot product score calculation",
+      "files_touched": [
+        "services/recommendation/engine.py"
+      ],
+      "diff": "- scores = np.dot(user_emb, item_embs)\n+ scores = np.dot(user_emb, None) # NoneType crash on feed",
+      "service_refs": [
+        "recommendation-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "6f7465b2",
+    "mechanism_keywords": [
+      "dot",
+      "None",
+      "vector",
+      "recommendation"
+    ]
+  }
+}

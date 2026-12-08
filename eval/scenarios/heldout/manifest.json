@@ -1,0 +1,142 @@
+{
+  "H01_DIV_BY_ZERO": {
+    "category": "cat-1",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "68c0be9e64e28faad60b94593ae1c2532574525d4df76c46484986a5b9dedcae"
+  },
+  "H02_ROUTE_DELETED": {
+    "category": "cat-1",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "959cc930bf491e1f80e32e03faa8ab011f956f45f26cd5d1795257a0424be137"
+  },
+  "H03_SYNC_SLEEP_HOTPATH": {
+    "category": "cat-1",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "9746081538b55dfa358798d83e3fc1524a50917c814d3ceb2d4c837971f26ec9"
+  },
+  "H04_KEY_ERROR_PAYLOAD": {
+    "category": "cat-1",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "0c2704f6d836ea49be56415eed7e1b326a0d9d7440b200c67168787c0695a0c7"
+  },
+  "H05_KAFKA_SASL_BREAK": {
+    "category": "cat-2",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "8a7cb3d4db4856bf4097407b43e25bbb095d020e917ab6003a3c3d961ce35c35"
+  },
+  "H06_DB_POOL_EXHAUSTION": {
+    "category": "cat-2",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "4c8d1d730c6d83fa6684db5ccac942c3a0d318b48e6c15405416ebc842738faa"
+  },
+  "H07_UPSTREAM_RATE_LIMIT": {
+    "category": "cat-2",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "56dca16893cec3199bc68689c477a17ea2e30a7a825b34cc1975140bd7440bda"
+  },
+  "H08_INDEX_ALIAS_REMOVED": {
+    "category": "cat-2",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "241f6ca83f1367dca573de0ffef4bd580a0d820c2f71ca006761d3a4b8ae1f1a"
+  },
+  "H09_DISTRACTOR_DOCS": {
+    "category": "cat-3",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "6c66087a6d7a1a84e3410eb27cfaa1644113621d7d28eac5615b822d7f1c151a"
+  },
+  "H10_DISTRACTOR_LINTER": {
+    "category": "cat-3",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "2242b6d8404df128be45204aa3f438f1450f98eb33bd9d382017abaf6d24b7f5"
+  },
+  "H11_DISTRACTOR_CHORE_LOG": {
+    "category": "cat-3",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "1a415f23b6dd34635be9482f812833428b055def7e2eea4383df7039f5758331"
+  },
+  "H12_DISTRACTOR_UNRELATED_EP": {
+    "category": "cat-3",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "45226fbe2f09f196134ba5847d141c6020969365804f3aeeefb9b4ee5449a092"
+  },
+  "H13_DECEPTIVE_TYPO_TITLE": {
+    "category": "cat-4",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "3f2e58f7b161018789a0c0302c8463569d31fa612a4906f40bf4834ab89c1e39"
+  },
+  "H14_DECEPTIVE_CLEANUP_TITLE": {
+    "category": "cat-4",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "49e95e8b81e46e7b5ace48825a8c789d05fc981a1bb0e9e02c10265c3f18cfd0"
+  },
+  "H15_DECEPTIVE_PATCH_TITLE": {
+    "category": "cat-4",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "4d484cdd2027945ebb7c91b6f06d2a525fb0efcdf201615aae86440c268fd6d6"
+  },
+  "H16_DECEPTIVE_CSS_TITLE": {
+    "category": "cat-4",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "60d01ea8f7004bea233d6c2c8a6d3706a9fe2172a7190de0091438e9b6c25c7c"
+  },
+  "H17_FLASH_SALE_SURGE": {
+    "category": "cat-5",
+    "expected_verdict": "NO_CHANGE_RESPONSIBLE",
+    "sha256": "67c42dda835eb59fffd9804e8b21aa1c946ab37e37cb61c9a38ea587676b4c8f"
+  },
+  "H18_SRE_THRESHOLD_ALERT": {
+    "category": "cat-5",
+    "expected_verdict": "NO_CHANGE_RESPONSIBLE",
+    "sha256": "2fdcaa67f7d15b46bf6e12c5ccfe58752f96f8b752d97148ead8c9ad931ad44e"
+  },
+  "H19_BENIGN_PIP_UPGRADE": {
+    "category": "cat-5",
+    "expected_verdict": "NO_CHANGE_RESPONSIBLE",
+    "sha256": "10e0ba64a97a6fc6f1adff721c008d97df5f57025ef5bae99ed06b0603acccef"
+  },
+  "H20_CLOUD_TRANSIT_BLIP": {
+    "category": "cat-5",
+    "expected_verdict": "NO_CHANGE_RESPONSIBLE",
+    "sha256": "7a25a294768f016a169f13e9e50aa3b18ba5d6e6f3dfc46a4939f2135bc5211a"
+  },
+  "H21_FOUR_COMMITS_ONE_CAUSAL": {
+    "category": "cat-6",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "dee9aacc594c501c5bc2a2ff6fa3e92d91d1583a85a798915ce458b21894c4f6"
+  },
+  "H22_MULTI_DEPLOY_NOTIFICATION": {
+    "category": "cat-6",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "06092ab6038fd7e1318a1aa1801c01695067ea90e4f2f5cbcd1edd239a9ca65e"
+  },
+  "H23_MULTI_DEPLOY_INVENTORY": {
+    "category": "cat-6",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "7d15d1f34e8c8f8042e423749108242686a3a3ad8c17e953b7a01854579c155f"
+  },
+  "H24_MULTI_DEPLOY_ACCOUNT": {
+    "category": "cat-6",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "83a797a8af7fd53452d2adfefc8f13e8ef19a325332c51900509b8a5d31b5065"
+  },
+  "H25_NOISY_MERGE_MAIN": {
+    "category": "cat-7",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "6fcca005ab44c372834d3182eefc97221030d546bccd13c8d9d9117c11ff2508"
+  },
+  "H26_NOISY_DEPENDABOT": {
+    "category": "cat-7",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "b4bc68831d71630d4d4f518381d047679874039452a32e885477659867757865"
+  },
+  "H27_NOISY_RELEASE_SYNC": {
+    "category": "cat-7",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "c263ff6445fe1848ae0652aa1f7f1b2d681185a0f35ca3c40ed17801f6133967"
+  },
+  "H28_NOISY_CI_CONFIG": {
+    "category": "cat-7",
+    "expected_verdict": "CAUSED_BY_CHANGE",
+    "sha256": "b3dfed4569a3c1a7882f910278ba346735312a6f7d0b6a04ec9fe27fcc79ffc0"
+  }
+}

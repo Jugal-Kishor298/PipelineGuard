@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H02_ROUTE_DELETED",
+  "split": "heldout",
+  "category": "cat-1",
+  "name": "Stock Endpoint 404 Missing Route",
+  "anomaly": {
+    "service": "inventory-service",
+    "endpoint": "/api/v1/stock",
+    "metric": "endpoint_availability",
+    "observed_value": 0.0,
+    "anomaly_type": "ENDPOINT_MISSING"
+  },
+  "changelog": [
+    {
+      "commit_id": "c7b33105",
+      "timestamp": "2026-11-20T11:00:00Z",
+      "author": "dev_elena@company.com",
+      "message": "refactor(inventory): clean up unused endpoints",
+      "files_touched": [
+        "services/inventory/routes.py"
+      ],
+      "diff": "- @router.get('/api/v1/stock')\n- def get_stock(): pass",
+      "service_refs": [
+        "inventory-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "c7b33105",
+    "mechanism_keywords": [
+      "stock",
+      "removed",
+      "route",
+      "404"
+    ]
+  }
+}

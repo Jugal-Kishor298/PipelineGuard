@@ -1,0 +1,39 @@
+{
+  "scenario_id": "H05_KAFKA_SASL_BREAK",
+  "split": "heldout",
+  "category": "cat-2",
+  "name": "Kafka SASL Auth Enforced in Infra Repo Breaks Event Producer",
+  "anomaly": {
+    "service": "analytics-service",
+    "endpoint": "/api/v1/events",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.36,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "3d0b1531",
+      "timestamp": "2026-11-20T09:00:00Z",
+      "author": "infra_dan@company.com",
+      "message": "infra(kafka): require SASL_SSL authentication on cluster",
+      "files_touched": [
+        "infra/kafka/server.properties"
+      ],
+      "diff": "- security.inter.broker.protocol=PLAINTEXT\n+ security.inter.broker.protocol=SASL_SSL",
+      "service_refs": [
+        "kafka-broker",
+        "analytics-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "3d0b1531",
+    "mechanism_keywords": [
+      "SASL",
+      "auth",
+      "kafka",
+      "upstream"
+    ]
+  }
+}

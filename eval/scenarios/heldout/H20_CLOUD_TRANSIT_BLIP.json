@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H20_CLOUD_TRANSIT_BLIP",
+  "split": "heldout",
+  "category": "cat-5",
+  "name": "Cross-Region Cloud Transit Packet Loss \u2014 Zero Code Changes",
+  "anomaly": {
+    "service": "delivery-service",
+    "endpoint": "/api/v1/track",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.15,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "c6f9f99f",
+      "timestamp": "2026-11-20T05:00:00Z",
+      "author": "devops@company.com",
+      "message": "docs: document cloud transit subnets in internal wiki",
+      "files_touched": [
+        "docs/network.md"
+      ],
+      "diff": "+ Subnet A: 10.0.1.0/24",
+      "service_refs": [
+        "infra-docs"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "network",
+      "packet loss",
+      "transit",
+      "external"
+    ]
+  }
+}

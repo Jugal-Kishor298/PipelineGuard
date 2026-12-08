@@ -1,0 +1,39 @@
+{
+  "scenario_id": "H07_UPSTREAM_RATE_LIMIT",
+  "split": "heldout",
+  "category": "cat-2",
+  "name": "Inventory API Rate Limiter Rejects Delivery Service Requests",
+  "anomaly": {
+    "service": "delivery-service",
+    "endpoint": "/api/v1/track",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.33,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "164ff9fc",
+      "timestamp": "2026-11-20T10:00:00Z",
+      "author": "dev_elena@company.com",
+      "message": "feat(inventory): add strict 50rps rate limiter per API key",
+      "files_touched": [
+        "services/inventory/middleware/rate_limit.py"
+      ],
+      "diff": "+ if client.requests_per_sec > 50:\n+     raise RateLimitExceeded(429)",
+      "service_refs": [
+        "inventory-service",
+        "delivery-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "164ff9fc",
+    "mechanism_keywords": [
+      "rate limit",
+      "inventory",
+      "429",
+      "upstream"
+    ]
+  }
+}

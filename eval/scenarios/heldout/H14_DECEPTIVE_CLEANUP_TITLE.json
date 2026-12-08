@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H14_DECEPTIVE_CLEANUP_TITLE",
+  "split": "heldout",
+  "category": "cat-4",
+  "name": "PR Titled 'Refactor imports' Acquires Lock Without Release",
+  "anomaly": {
+    "service": "delivery-service",
+    "endpoint": "/api/v1/track",
+    "metric": "latency_p99_ms",
+    "observed_value": 8500.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "8367d74c",
+      "timestamp": "2026-11-20T18:30:00Z",
+      "author": "dev_grace@company.com",
+      "message": "chore: organize import statements in tracking service",
+      "files_touched": [
+        "services/delivery/tracking.py"
+      ],
+      "diff": "+ lock.acquire() # forgotten lock.release() causes deadlock on all track requests",
+      "service_refs": [
+        "delivery-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "8367d74c",
+    "mechanism_keywords": [
+      "lock",
+      "acquire",
+      "deadlock",
+      "release"
+    ]
+  }
+}

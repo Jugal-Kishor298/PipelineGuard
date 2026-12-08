@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H15_DECEPTIVE_PATCH_TITLE",
+  "split": "heldout",
+  "category": "cat-4",
+  "name": "PR Titled 'Bump internal build patch' Breaks Token Sanitizer Regex",
+  "anomaly": {
+    "service": "notification-service",
+    "endpoint": "/api/v1/push",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.52,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "24f6e1e0",
+      "timestamp": "2026-11-20T19:00:00Z",
+      "author": "dev_ian@company.com",
+      "message": "chore: bump build patch version 1.4.2 -> 1.4.3",
+      "files_touched": [
+        "services/notification/sanitize.py"
+      ],
+      "diff": "- TOKEN_REGEX = r'^[a-zA-Z0-9_-]+$'\n+ TOKEN_REGEX = r'[' # re.error: unterminated character set",
+      "service_refs": [
+        "notification-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "24f6e1e0",
+    "mechanism_keywords": [
+      "regex",
+      "unterminated",
+      "re.error",
+      "sanitize"
+    ]
+  }
+}

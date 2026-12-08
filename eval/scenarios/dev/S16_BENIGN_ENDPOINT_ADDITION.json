@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S16_BENIGN_ENDPOINT_ADDITION",
+  "split": "dev",
+  "category": "cat-5",
+  "name": "New /v2/health Endpoint Added \u2014 No Breaking Change",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/health",
+    "metric": "latency_p95_ms",
+    "observed_value": 42.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "health_v2",
+      "timestamp": "2026-11-18T10:30:00Z",
+      "author": "sre@company.com",
+      "message": "feat(auth): add /v2/health endpoint with dependency checks",
+      "files_touched": [
+        "services/auth/health_routes.py"
+      ],
+      "diff": "+ @router.get('/api/v2/health')\n+ def v2_health():\n+     return {'db': check_db(), 'redis': check_redis()}",
+      "service_refs": [
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "backward-compatible",
+      "new endpoint",
+      "normal",
+      "v2"
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "scenario_id": "S14_UPSTREAM_REDIS_FAILURE",
+  "split": "dev",
+  "category": "cat-2",
+  "name": "Redis Config Change in Infra Repo Caused Auth Service 5xx",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/login",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.38,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "redis_cfg_01",
+      "timestamp": "2026-11-18T14:00:00Z",
+      "author": "infra@company.com",
+      "message": "infra: update Redis maxmemory-policy to allkeys-lru",
+      "files_touched": [
+        "infra/redis/redis.conf",
+        "infra/terraform/redis.tf"
+      ],
+      "diff": "- maxmemory-policy: noeviction\n+ maxmemory-policy: allkeys-lru  # BUG: evicts session tokens under memory pressure",
+      "service_refs": [
+        "redis-service",
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "redis_cfg_01",
+    "mechanism_keywords": [
+      "evict",
+      "allkeys-lru",
+      "session",
+      "Redis"
+    ]
+  }
+}

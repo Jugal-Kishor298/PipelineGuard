@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H17_FLASH_SALE_SURGE",
+  "split": "heldout",
+  "category": "cat-5",
+  "name": "Flash Sale Traffic Spike 5x \u2014 No Application Code Change",
+  "anomaly": {
+    "service": "inventory-service",
+    "endpoint": "/api/v1/stock",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.22,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "547d9908",
+      "timestamp": "2026-11-20T06:00:00Z",
+      "author": "marketing@company.com",
+      "message": "config: enable flash sale discount campaign on web banner",
+      "files_touched": [
+        "config/campaigns.json"
+      ],
+      "diff": "+ 'flash_sale_active': True",
+      "service_refs": [
+        "marketing-portal"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "traffic",
+      "spike",
+      "flash sale",
+      "saturation"
+    ]
+  }
+}

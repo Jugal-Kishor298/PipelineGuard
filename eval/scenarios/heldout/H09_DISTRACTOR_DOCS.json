@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H09_DISTRACTOR_DOCS",
+  "split": "heldout",
+  "category": "cat-3",
+  "name": "Docs Distractor Commit Preceding Currency Rounding Bug",
+  "anomaly": {
+    "service": "billing-service",
+    "endpoint": "/api/v1/invoices",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.25,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "42ee4b8d",
+      "timestamp": "2026-11-20T14:00:00Z",
+      "author": "dev_hannah@company.com",
+      "message": "docs(billing): update README deployment instructions for billing-service",
+      "files_touched": [
+        "services/billing/README.md"
+      ],
+      "diff": "+ ## Troubleshooting billing service",
+      "service_refs": [
+        "billing-service"
+      ]
+    },
+    {
+      "commit_id": "fafd26ff",
+      "timestamp": "2026-11-20T13:00:00Z",
+      "author": "dev_dan@company.com",
+      "message": "fix(billing): handle currency conversion precision",
+      "files_touched": [
+        "services/billing/converter.py"
+      ],
+      "diff": "- return Decimal(str(val)).quantize(Decimal('0.01'))\n+ return round(float(val), 2) / 0.0  # crash on zero",
+      "service_refs": [
+        "billing-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "fafd26ff",
+    "mechanism_keywords": [
+      "zero",
+      "converter",
+      "billing",
+      "float"
+    ]
+  }
+}

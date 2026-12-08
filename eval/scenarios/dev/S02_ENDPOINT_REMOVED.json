@@ -1,0 +1,39 @@
+{
+  "scenario_id": "S02_ENDPOINT_REMOVED",
+  "split": "dev",
+  "category": "cat-1",
+  "name": "Breaking API Change \u2014 /v1/checkout Removed",
+  "anomaly": {
+    "service": "payment-service",
+    "endpoint": "/api/v1/checkout",
+    "metric": "endpoint_availability",
+    "observed_value": 0.0,
+    "anomaly_type": "ENDPOINT_MISSING"
+  },
+  "changelog": [
+    {
+      "commit_id": "e3019cf",
+      "timestamp": "2026-11-18T11:30:00Z",
+      "author": "carol@company.com",
+      "message": "feat: migrate payment API to v2 and remove deprecated v1 routes",
+      "files_touched": [
+        "services/payment/routes.py",
+        "services/payment/api_v1.py"
+      ],
+      "diff": "- @router.post('/api/v1/checkout')\n- def v1_checkout(request: CheckoutRequest):\n-     ...\n+ # v1 deprecated and removed",
+      "service_refs": [
+        "payment-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "e3019cf",
+    "mechanism_keywords": [
+      "deprecated",
+      "removed",
+      "v1",
+      "checkout"
+    ]
+  }
+}

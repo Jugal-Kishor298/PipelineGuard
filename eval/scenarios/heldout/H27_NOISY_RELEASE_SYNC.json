@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H27_NOISY_RELEASE_SYNC",
+  "split": "heldout",
+  "category": "cat-7",
+  "name": "Release Automation Sync Noise Hiding Recommender Cold Start Crash",
+  "anomaly": {
+    "service": "recommendation-service",
+    "endpoint": "/api/v1/feed",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.43,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "f4353ac1",
+      "timestamp": "2026-11-20T21:00:00Z",
+      "author": "release_bot@company.com",
+      "message": "Release v3.12.0 automated tag synchronisation",
+      "files_touched": [
+        "VERSION"
+      ],
+      "diff": "- 3.11.9\n+ 3.12.0",
+      "service_refs": [
+        "recommendation-service"
+      ]
+    },
+    {
+      "commit_id": "9d10762c",
+      "timestamp": "2026-11-20T20:30:00Z",
+      "author": "dev_frank@company.com",
+      "message": "feat(recommendation): cold start fallback item selection",
+      "files_touched": [
+        "services/recommendation/cold_start.py"
+      ],
+      "diff": "- if not user_history:\n-     return DEFAULT_TOP_ITEMS\n+ # removed fallback\n  return user_history[0] # IndexError: list index out of range for new users",
+      "service_refs": [
+        "recommendation-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "9d10762c",
+    "mechanism_keywords": [
+      "IndexError",
+      "cold_start",
+      "user_history",
+      "fallback"
+    ]
+  }
+}

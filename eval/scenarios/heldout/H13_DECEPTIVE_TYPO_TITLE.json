@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H13_DECEPTIVE_TYPO_TITLE",
+  "split": "heldout",
+  "category": "cat-4",
+  "name": "PR Titled 'Fix typo in comment' Drops Auth Header Parsing",
+  "anomaly": {
+    "service": "billing-service",
+    "endpoint": "/api/v1/invoices",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.4,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "db645c2b",
+      "timestamp": "2026-11-20T18:00:00Z",
+      "author": "dev_frank@company.com",
+      "message": "docs: fix minor typo in billing docstring",
+      "files_touched": [
+        "services/billing/auth.py"
+      ],
+      "diff": "- # Check user token validity\n- if not token: raise AuthError(401)\n+ # Check user toekn validity\n+ # removed token raise\n  token_sub = token.split('.')[1]",
+      "service_refs": [
+        "billing-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "db645c2b",
+    "mechanism_keywords": [
+      "token",
+      "split",
+      "AttributeError",
+      "auth"
+    ]
+  }
+}

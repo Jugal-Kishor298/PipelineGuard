@@ -1,0 +1,52 @@
+{
+  "scenario_id": "H25_NOISY_MERGE_MAIN",
+  "split": "heldout",
+  "category": "cat-7",
+  "name": "Git Merge Commit Noise Hiding Ingestion JSON Parser Crash",
+  "anomaly": {
+    "service": "analytics-service",
+    "endpoint": "/api/v1/events",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.41,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "5a9b4512",
+      "timestamp": "2026-11-20T19:30:00Z",
+      "author": "git_bot@company.com",
+      "message": "Merge branch 'main' into feature/analytics-v2",
+      "files_touched": [
+        "services/analytics/README.md",
+        "infra/ci.yaml"
+      ],
+      "diff": "Merge branch 'main' into feature/analytics-v2",
+      "service_refs": [
+        "analytics-service"
+      ]
+    },
+    {
+      "commit_id": "0a9e19f1",
+      "timestamp": "2026-11-20T19:00:00Z",
+      "author": "dev_dan@company.com",
+      "message": "feat(analytics): replace json with strict orjson parser",
+      "files_touched": [
+        "services/analytics/parser.py"
+      ],
+      "diff": "- data = json.loads(payload)\n+ data = orjson.loads(payload) # crashes on non-bytes string input",
+      "service_refs": [
+        "analytics-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "0a9e19f1",
+    "mechanism_keywords": [
+      "orjson",
+      "loads",
+      "bytes",
+      "parser"
+    ]
+  }
+}

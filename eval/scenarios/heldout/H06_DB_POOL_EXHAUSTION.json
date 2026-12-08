@@ -1,0 +1,39 @@
+{
+  "scenario_id": "H06_DB_POOL_EXHAUSTION",
+  "split": "heldout",
+  "category": "cat-2",
+  "name": "Shared Postgres Max Connections Reduced Causing Pool Exhaustion",
+  "anomaly": {
+    "service": "billing-service",
+    "endpoint": "/api/v1/invoices",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.29,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "ffcba9bd",
+      "timestamp": "2026-11-20T08:30:00Z",
+      "author": "dba@company.com",
+      "message": "db(infra): reduce max_connections to conserve shared RDS memory",
+      "files_touched": [
+        "infra/rds/postgres.conf"
+      ],
+      "diff": "- max_connections = 500\n+ max_connections = 30  # starved billing worker pool",
+      "service_refs": [
+        "postgres-shared",
+        "billing-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "ffcba9bd",
+    "mechanism_keywords": [
+      "connections",
+      "pool",
+      "database",
+      "exhaustion"
+    ]
+  }
+}

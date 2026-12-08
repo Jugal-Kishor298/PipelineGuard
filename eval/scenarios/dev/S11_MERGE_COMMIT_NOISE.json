@@ -1,0 +1,41 @@
+{
+  "scenario_id": "S11_MERGE_COMMIT_NOISE",
+  "split": "dev",
+  "category": "cat-7",
+  "name": "Large Merge Commit Hid Timeout Config Regression",
+  "anomaly": {
+    "service": "api-gateway",
+    "endpoint": "/api/v1/search",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.41,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "f0019bc",
+      "timestamp": "2026-11-18T18:00:00Z",
+      "author": "lead@company.com",
+      "message": "Merge branch 'feat/gateway-overhaul' into main \u2014 14 files",
+      "files_touched": [
+        "services/gateway/config.yaml",
+        "services/gateway/middleware.py",
+        "docs/gateway_architecture.md",
+        "tests/gateway/test_routes.py"
+      ],
+      "diff": "- upstream_timeout: 30s\n+ upstream_timeout: 1s  # tightened for SLO \u2014 BUG: too aggressive for search",
+      "service_refs": [
+        "api-gateway"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "f0019bc",
+    "mechanism_keywords": [
+      "upstream_timeout",
+      "1s",
+      "timeout",
+      "search"
+    ]
+  }
+}

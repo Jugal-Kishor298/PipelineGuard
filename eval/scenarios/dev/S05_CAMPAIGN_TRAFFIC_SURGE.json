@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S05_CAMPAIGN_TRAFFIC_SURGE",
+  "split": "dev",
+  "category": "cat-5",
+  "name": "Traffic 4x Surge from Product Launch Campaign \u2014 No Code Change",
+  "anomaly": {
+    "service": "order-service",
+    "endpoint": "/api/v1/orders",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.18,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "f710b22",
+      "timestamp": "2026-11-18T08:00:00Z",
+      "author": "marketing@company.com",
+      "message": "config: enable Black Friday campaign promo banner feature flag",
+      "files_touched": [
+        "config/feature_flags.json"
+      ],
+      "diff": "+  \"black_friday_banner\": true",
+      "service_refs": [
+        "frontend-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "traffic",
+      "campaign",
+      "volume",
+      "external"
+    ]
+  }
+}

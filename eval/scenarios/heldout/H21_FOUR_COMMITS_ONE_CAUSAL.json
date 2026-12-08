@@ -1,0 +1,77 @@
+{
+  "scenario_id": "H21_FOUR_COMMITS_ONE_CAUSAL",
+  "split": "heldout",
+  "category": "cat-6",
+  "name": "Rapid Multi-Commit Deploy: Only Tax Calculation Bug Causal",
+  "anomaly": {
+    "service": "billing-service",
+    "endpoint": "/api/v1/invoices",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.45,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "30a81c93",
+      "timestamp": "2026-11-20T16:00:00Z",
+      "author": "dev_dan@company.com",
+      "message": "chore: add comments to billing currency enum",
+      "files_touched": [
+        "services/billing/currency.py"
+      ],
+      "diff": "+ # ISO 4217 standard currency code support",
+      "service_refs": [
+        "billing-service"
+      ]
+    },
+    {
+      "commit_id": "0915b86e",
+      "timestamp": "2026-11-20T15:30:00Z",
+      "author": "dev_elena@company.com",
+      "message": "feat(billing): apply regional VAT rate lookup",
+      "files_touched": [
+        "services/billing/tax.py"
+      ],
+      "diff": "- vat = tax_rates.get(country, 0.0)\n+ vat = tax_rates[country] # KeyError on unlisted country",
+      "service_refs": [
+        "billing-service"
+      ]
+    },
+    {
+      "commit_id": "43aed5db",
+      "timestamp": "2026-11-20T14:45:00Z",
+      "author": "dev_frank@company.com",
+      "message": "test: add mock tests for invoice pdf rendering",
+      "files_touched": [
+        "tests/billing/test_pdf.py"
+      ],
+      "diff": "+ def test_mock_pdf(): pass",
+      "service_refs": [
+        "billing-service"
+      ]
+    },
+    {
+      "commit_id": "19fd3259",
+      "timestamp": "2026-11-20T14:00:00Z",
+      "author": "dev_grace@company.com",
+      "message": "chore: update billing service README badge",
+      "files_touched": [
+        "services/billing/README.md"
+      ],
+      "diff": "+ ![build](https://ci.company.com/badge)",
+      "service_refs": [
+        "billing-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "0915b86e",
+    "mechanism_keywords": [
+      "KeyError",
+      "VAT",
+      "tax_rates",
+      "country"
+    ]
+  }
+}

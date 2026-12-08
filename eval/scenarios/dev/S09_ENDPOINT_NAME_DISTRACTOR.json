@@ -1,0 +1,51 @@
+{
+  "scenario_id": "S09_ENDPOINT_NAME_DISTRACTOR",
+  "split": "dev",
+  "category": "cat-3",
+  "name": "Docs PR Mentioned Endpoint; Real Bug in Separate Commit",
+  "anomaly": {
+    "service": "payment-service",
+    "endpoint": "/api/v1/refund",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.45,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "doc_only_p1",
+      "timestamp": "2026-11-18T12:00:00Z",
+      "author": "tech-writer@company.com",
+      "message": "docs: update API reference for /refund endpoint parameters",
+      "files_touched": [
+        "docs/api_reference.md"
+      ],
+      "diff": "## /api/v1/refund\n+ amount: must be positive integer",
+      "service_refs": [
+        "payment-service"
+      ]
+    },
+    {
+      "commit_id": "d781bf4",
+      "timestamp": "2026-11-18T11:45:00Z",
+      "author": "fintech@company.com",
+      "message": "fix(payment): update refund calculation rounding mode",
+      "files_touched": [
+        "services/payment/refund_calculator.py"
+      ],
+      "diff": "- amount = round(raw_amount, 2)\n+ amount = int(raw_amount)  # BUG: truncates float amounts to zero for small values",
+      "service_refs": [
+        "payment-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "d781bf4",
+    "mechanism_keywords": [
+      "int(",
+      "truncate",
+      "refund_calculator",
+      "rounding"
+    ]
+  }
+}

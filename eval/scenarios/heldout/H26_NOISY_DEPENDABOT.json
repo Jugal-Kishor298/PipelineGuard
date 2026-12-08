@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H26_NOISY_DEPENDABOT",
+  "split": "heldout",
+  "category": "cat-7",
+  "name": "Dependabot Noise Commits Hiding Delivery Geo-Hash Bug",
+  "anomaly": {
+    "service": "delivery-service",
+    "endpoint": "/api/v1/track",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.37,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "00ffdfe2",
+      "timestamp": "2026-11-20T20:00:00Z",
+      "author": "dependabot[bot]@github.com",
+      "message": "chore(deps): bump urllib3 from 1.26.15 to 1.26.18 in /services/delivery",
+      "files_touched": [
+        "services/delivery/requirements.txt"
+      ],
+      "diff": "- urllib3==1.26.15\n+ urllib3==1.26.18",
+      "service_refs": [
+        "delivery-service"
+      ]
+    },
+    {
+      "commit_id": "f6f5a977",
+      "timestamp": "2026-11-20T19:20:00Z",
+      "author": "dev_grace@company.com",
+      "message": "feat(delivery): calculate geo-coordinate geohash precision",
+      "files_touched": [
+        "services/delivery/geo.py"
+      ],
+      "diff": "- gh = geohash.encode(lat, lon)\n+ gh = geohash.encode(lat, None) # TypeError None coordinate",
+      "service_refs": [
+        "delivery-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "f6f5a977",
+    "mechanism_keywords": [
+      "geohash",
+      "TypeError",
+      "None",
+      "geo"
+    ]
+  }
+}

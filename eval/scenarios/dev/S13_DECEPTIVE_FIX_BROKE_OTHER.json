@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S13_DECEPTIVE_FIX_BROKE_OTHER",
+  "split": "dev",
+  "category": "cat-4",
+  "name": "'fix: user_id validation' PR Broke session_token Validation",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/refresh",
+    "metric": "error_rate_4xx",
+    "observed_value": 0.55,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "e118944",
+      "timestamp": "2026-11-18T17:00:00Z",
+      "author": "security@company.com",
+      "message": "fix(auth): strengthen user_id validation in refresh endpoint",
+      "files_touched": [
+        "services/auth/refresh_handler.py"
+      ],
+      "diff": "  def refresh(request):\n-     user_id = request.user_id\n-     token = request.session_token\n+     user_id = validate_uuid(request.user_id)\n+     token = request.session_token  # BUG: session_token validation accidentally removed",
+      "service_refs": [
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "e118944",
+    "mechanism_keywords": [
+      "session_token",
+      "validation",
+      "removed",
+      "refresh"
+    ]
+  }
+}

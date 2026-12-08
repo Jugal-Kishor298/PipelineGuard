@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H10_DISTRACTOR_LINTER",
+  "split": "heldout",
+  "category": "cat-3",
+  "name": "Linter Reformat Distractor vs Causal Query Syntax Error",
+  "anomaly": {
+    "service": "account-service",
+    "endpoint": "/api/v1/profile",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.38,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "a48eb284",
+      "timestamp": "2026-11-20T15:00:00Z",
+      "author": "dev_ian@company.com",
+      "message": "style: run black formatting across account-service models",
+      "files_touched": [
+        "services/account/models.py"
+      ],
+      "diff": "- class User ( BaseModel ):\n+ class User(BaseModel):",
+      "service_refs": [
+        "account-service"
+      ]
+    },
+    {
+      "commit_id": "945ee7b3",
+      "timestamp": "2026-11-20T14:30:00Z",
+      "author": "dev_frank@company.com",
+      "message": "feat(account): add query by username index",
+      "files_touched": [
+        "services/account/repository.py"
+      ],
+      "diff": "- query = 'SELECT * FROM users WHERE id = %s'\n+ query = 'SELECT * FROM non_existent_users WHERE id = %s'",
+      "service_refs": [
+        "account-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "945ee7b3",
+    "mechanism_keywords": [
+      "non_existent_users",
+      "table",
+      "query",
+      "repository"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H19_BENIGN_PIP_UPGRADE",
+  "split": "heldout",
+  "category": "cat-5",
+  "name": "Benign Requests Library Patch Bump with Normal Variance",
+  "anomaly": {
+    "service": "account-service",
+    "endpoint": "/api/v1/profile",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.0035,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "8eb4d711",
+      "timestamp": "2026-11-20T08:00:00Z",
+      "author": "dev_dan@company.com",
+      "message": "chore: bump requests dependency 2.31.0 -> 2.31.1",
+      "files_touched": [
+        "services/account/requirements.txt"
+      ],
+      "diff": "- requests==2.31.0\n+ requests==2.31.1",
+      "service_refs": [
+        "account-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "normal",
+      "variance",
+      "baseline",
+      "requests"
+    ]
+  }
+}

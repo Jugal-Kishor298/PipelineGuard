@@ -1,0 +1,50 @@
+{
+  "scenario_id": "S01_ERROR_RATE_SPIKE",
+  "split": "dev",
+  "category": "cat-1",
+  "name": "5xx Spike After Null Guard Removed from Auth Service",
+  "anomaly": {
+    "service": "auth-service",
+    "endpoint": "/api/v1/login",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.28,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "a19f3b4",
+      "timestamp": "2026-11-18T14:15:00Z",
+      "author": "alice@company.com",
+      "message": "refactor(auth): simplify login handler exception path",
+      "files_touched": [
+        "services/auth/login_handler.py"
+      ],
+      "diff": "- if user is None:\n-     raise HTTPException(status_code=404)\n+ # removed null guard for performance\n  return process_login(user)",
+      "service_refs": [
+        "auth-service"
+      ]
+    },
+    {
+      "commit_id": "b901a88",
+      "timestamp": "2026-11-18T10:00:00Z",
+      "author": "bob@company.com",
+      "message": "chore: update logging config for auth-service",
+      "files_touched": [
+        "config/logging.yaml"
+      ],
+      "diff": "log_level: INFO\n+ log_format: json",
+      "service_refs": [
+        "auth-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "a19f3b4",
+    "mechanism_keywords": [
+      "null guard",
+      "None",
+      "HTTPException"
+    ]
+  }
+}

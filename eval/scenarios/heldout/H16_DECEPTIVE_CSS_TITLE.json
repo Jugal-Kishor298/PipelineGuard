@@ -1,0 +1,38 @@
+{
+  "scenario_id": "H16_DECEPTIVE_CSS_TITLE",
+  "split": "heldout",
+  "category": "cat-4",
+  "name": "PR Titled 'Update CSS themes' Deletes Article Feed Query Filter",
+  "anomaly": {
+    "service": "content-service",
+    "endpoint": "/api/v1/articles",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.35,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "53411332",
+      "timestamp": "2026-11-20T19:45:00Z",
+      "author": "dev_elena@company.com",
+      "message": "style: harmonize theme font and color scheme",
+      "files_touched": [
+        "services/content/controller.py"
+      ],
+      "diff": "- articles = db.get_published_articles()\n+ articles = db.get_articles_raw()  # returns raw unparsed binary records",
+      "service_refs": [
+        "content-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "53411332",
+    "mechanism_keywords": [
+      "unparsed",
+      "binary",
+      "get_articles_raw",
+      "controller"
+    ]
+  }
+}

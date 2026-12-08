@@ -1,0 +1,50 @@
+{
+  "scenario_id": "S10_SAME_SERVICE_CHORE_DISTRACTOR",
+  "split": "dev",
+  "category": "cat-3",
+  "name": "Chore Commit Touches Same Service File; Bug in Logic Commit",
+  "anomaly": {
+    "service": "user-service",
+    "endpoint": "/api/v1/update-email",
+    "metric": "error_rate_4xx",
+    "observed_value": 0.62,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "chore_fmt",
+      "timestamp": "2026-11-18T16:00:00Z",
+      "author": "ci-bot@company.com",
+      "message": "style: auto-format user service files with black",
+      "files_touched": [
+        "services/user/email_service.py"
+      ],
+      "diff": "# whitespace reformatting only",
+      "service_refs": [
+        "user-service"
+      ]
+    },
+    {
+      "commit_id": "a7741e1",
+      "timestamp": "2026-11-18T15:30:00Z",
+      "author": "backend@company.com",
+      "message": "feat(user): add domain validation for email updates",
+      "files_touched": [
+        "services/user/email_service.py"
+      ],
+      "diff": "- def validate_email(email):\n-     return '@' in email\n+ def validate_email(email):\n+     allowed = load_domain_whitelist()  # BUG: whitelist file missing in prod",
+      "service_refs": [
+        "user-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "a7741e1",
+    "mechanism_keywords": [
+      "whitelist",
+      "load_domain_whitelist",
+      "missing"
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "scenario_id": "H23_MULTI_DEPLOY_INVENTORY",
+  "split": "heldout",
+  "category": "cat-6",
+  "name": "Inventory Multi-Commit: Stock Decrement Overflow Causal",
+  "anomaly": {
+    "service": "inventory-service",
+    "endpoint": "/api/v1/stock",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.49,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "52b86a92",
+      "timestamp": "2026-11-20T15:30:00Z",
+      "author": "dev_dan@company.com",
+      "message": "style: flake8 formatting on warehouse module",
+      "files_touched": [
+        "services/inventory/warehouse.py"
+      ],
+      "diff": "- def warehouse():pass\n+ def warehouse(): pass",
+      "service_refs": [
+        "inventory-service"
+      ]
+    },
+    {
+      "commit_id": "2e06ce31",
+      "timestamp": "2026-11-20T15:00:00Z",
+      "author": "dev_frank@company.com",
+      "message": "feat(inventory): decrement stock count atomically",
+      "files_touched": [
+        "services/inventory/stock_manager.py"
+      ],
+      "diff": "- stock -= count\n+ stock = int(stock) - int(count)\n+ if stock < 0: raise UnhandledNegativeStockError(stock)",
+      "service_refs": [
+        "inventory-service"
+      ]
+    },
+    {
+      "commit_id": "5370f29b",
+      "timestamp": "2026-11-20T14:15:00Z",
+      "author": "dev_grace@company.com",
+      "message": "docs: add inventory swagger openapi schema description",
+      "files_touched": [
+        "services/inventory/openapi.yaml"
+      ],
+      "diff": "+ description: Stock management service API",
+      "service_refs": [
+        "inventory-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "2e06ce31",
+    "mechanism_keywords": [
+      "UnhandledNegativeStockError",
+      "stock",
+      "negative",
+      "decrement"
+    ]
+  }
+}

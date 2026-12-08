@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S07_ALERT_MISCONFIGURATION",
+  "split": "dev",
+  "category": "cat-5",
+  "name": "False Alert \u2014 Monitoring Threshold Accidentally Lowered",
+  "anomaly": {
+    "service": "search-service",
+    "endpoint": "/api/v1/search",
+    "metric": "latency_p95_ms",
+    "observed_value": 310.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "z991001",
+      "timestamp": "2026-11-18T07:30:00Z",
+      "author": "sre@company.com",
+      "message": "fix(alerting): tighten SLO latency alert threshold to 300ms",
+      "files_touched": [
+        "monitoring/alerts/search_slo.yaml"
+      ],
+      "diff": "- latency_threshold: 800\n+ latency_threshold: 300",
+      "service_refs": [
+        "monitoring-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "NO_CHANGE_RESPONSIBLE",
+    "culprit_commit": null,
+    "mechanism_keywords": [
+      "threshold",
+      "alert",
+      "misconfigured",
+      "normal range"
+    ]
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "scenario_id": "S03_LATENCY_REGRESSION",
+  "split": "dev",
+  "category": "cat-1",
+  "name": "10x p99 Latency After Synchronous DB Call in Hot Path",
+  "anomaly": {
+    "service": "user-service",
+    "endpoint": "/api/v1/profile",
+    "metric": "latency_p99_ms",
+    "observed_value": 4800.0,
+    "anomaly_type": "LATENCY_REGRESSION"
+  },
+  "changelog": [
+    {
+      "commit_id": "f4a8b29",
+      "timestamp": "2026-11-18T16:45:00Z",
+      "author": "dave@company.com",
+      "message": "feat(profile): add subscription tier validation on profile load",
+      "files_touched": [
+        "services/user/profile_service.py"
+      ],
+      "diff": "  def get_profile(user_id):\n+     tier = db.query('SELECT tier FROM subscriptions WHERE user_id=%s', user_id)\n+     validate_tier(tier)\n      return user_repo.get(user_id)",
+      "service_refs": [
+        "user-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "f4a8b29",
+    "mechanism_keywords": [
+      "synchronous",
+      "db.query",
+      "hot path",
+      "subscription"
+    ]
+  }
+}

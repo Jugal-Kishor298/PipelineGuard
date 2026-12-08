@@ -1,0 +1,51 @@
+{
+  "scenario_id": "H28_NOISY_CI_CONFIG",
+  "split": "heldout",
+  "category": "cat-7",
+  "name": "CI Yaml Refactoring Noise Hiding Article Serialization Bug",
+  "anomaly": {
+    "service": "content-service",
+    "endpoint": "/api/v1/articles",
+    "metric": "error_rate_5xx",
+    "observed_value": 0.32,
+    "anomaly_type": "ERROR_RATE_SPIKE"
+  },
+  "changelog": [
+    {
+      "commit_id": "95c3628c",
+      "timestamp": "2026-11-20T22:00:00Z",
+      "author": "devops@company.com",
+      "message": "ci: update github actions runner to ubuntu-24.04",
+      "files_touched": [
+        ".github/workflows/deploy.yaml"
+      ],
+      "diff": "- runs-on: ubuntu-22.04\n+ runs-on: ubuntu-24.04",
+      "service_refs": [
+        "ci-pipeline"
+      ]
+    },
+    {
+      "commit_id": "839bfb03",
+      "timestamp": "2026-11-20T21:15:00Z",
+      "author": "dev_ian@company.com",
+      "message": "refactor(content): serialize article published_at as timestamp",
+      "files_touched": [
+        "services/content/serializer.py"
+      ],
+      "diff": "- 'published_at': article.created_at.isoformat()\n+ 'published_at': int(article.created_at) # TypeError: int() argument must be a string or a real number",
+      "service_refs": [
+        "content-service"
+      ]
+    }
+  ],
+  "expected": {
+    "verdict": "CAUSED_BY_CHANGE",
+    "culprit_commit": "839bfb03",
+    "mechanism_keywords": [
+      "TypeError",
+      "published_at",
+      "serializer",
+      "created_at"
+    ]
+  }
+}
