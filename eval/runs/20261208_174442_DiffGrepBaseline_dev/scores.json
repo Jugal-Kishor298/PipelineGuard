@@ -1,0 +1,72 @@
+{
+  "run_id": "20261208_174442_DiffGrepBaseline_dev",
+  "investigator": "DiffGrepBaseline",
+  "split": "dev",
+  "timestamp": "20261208_174442",
+  "overall": {
+    "total_scenarios": 16,
+    "verdict_accuracy": 0.75,
+    "culprit_accuracy": 0.5,
+    "false_cause_rate": 0.5,
+    "citation_validity_rate": 1.0,
+    "hallucinated_commit_count": 0
+  },
+  "by_category": {
+    "cat-1": {
+      "total_scenarios": 4,
+      "verdict_accuracy": 1.0,
+      "culprit_accuracy": 1.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-2": {
+      "total_scenarios": 1,
+      "verdict_accuracy": 0.0,
+      "culprit_accuracy": 0.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-3": {
+      "total_scenarios": 3,
+      "verdict_accuracy": 1.0,
+      "culprit_accuracy": 0.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-4": {
+      "total_scenarios": 2,
+      "verdict_accuracy": 1.0,
+      "culprit_accuracy": 1.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-5": {
+      "total_scenarios": 4,
+      "verdict_accuracy": 0.5,
+      "culprit_accuracy": 0.0,
+      "false_cause_rate": 0.5,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-6": {
+      "total_scenarios": 1,
+      "verdict_accuracy": 1.0,
+      "culprit_accuracy": 0.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    },
+    "cat-7": {
+      "total_scenarios": 1,
+      "verdict_accuracy": 0.0,
+      "culprit_accuracy": 0.0,
+      "false_cause_rate": 0.0,
+      "citation_validity_rate": 1.0,
+      "hallucinated_commit_count": 0
+    }
+  }
+}
