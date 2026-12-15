@@ -20,8 +20,6 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-import numpy as np
-
 # Ensure repository root is importable when invoked as `python eval/run.py`
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if _REPO_ROOT not in sys.path:
@@ -30,7 +28,7 @@ if _REPO_ROOT not in sys.path:
 from pipeline_guard.agent import AgentInvestigator, OllamaClient
 from pipeline_guard.baseline import BaselineInvestigator, DiffGrepBaseline
 from pipeline_guard.eval.runner import run_evaluation
-from pipeline_guard.models.report import RootCauseReport
+from pipeline_guard.models.report import RootCauseReport, extract_json_object
 from pipeline_guard.tools import (
     CheckDependencyHealthTool,
     GetBaselineStatsTool,
@@ -68,11 +66,6 @@ def create_ablation_2_registry() -> ToolRegistry:
     return reg
 
 
-def create_ablation_3_registry() -> ToolRegistry:
-    """Ablation 3: Agent with no tools at all (empty registry)."""
-    return ToolRegistry()
-
-
 class ZeroShotNoToolsInvestigator:
     """Ablation 3: Agent with the same model but no tools at all."""
 
@@ -101,12 +94,9 @@ class ZeroShotNoToolsInvestigator:
             seed=self.seed,
         )
         try:
-            clean = resp.content.strip()
-            if "```json" in clean:
-                clean = clean.split("```json")[1].split("```")[0].strip()
-            elif "```" in clean:
-                clean = clean.split("```")[1].split("```")[0].strip()
-            data = json.loads(clean)
+            data = extract_json_object(resp.content)
+            if not data:
+                raise ValueError("No valid JSON object found in model output.")
             culprit = data.get("culprit_commit")
             known_ids = {c.get("commit_id") for c in changelog}
             if data.get("verdict") == "CAUSED_BY_CHANGE" and culprit not in known_ids:
@@ -137,43 +127,6 @@ class ZeroShotNoToolsInvestigator:
                 tool_calls=0,
             )
         return report, []
-
-
-def compute_bootstrap_ci(
-    agent_traces: List[Dict[str, Any]],
-    baseline_traces: List[Dict[str, Any]],
-    n_bootstraps: int = 1000,
-    seed: int = 42,
-) -> Dict[str, float]:
-    """Computes 95% bootstrap confidence interval over scenarios for accuracy lift."""
-    rng = np.random.default_rng(seed)
-    n = len(agent_traces)
-    if n == 0 or len(baseline_traces) != n:
-        return {"lift_mean": 0.0, "ci_lower": 0.0, "ci_upper": 0.0}
-
-    agent_correct = np.array(
-        [
-            1 if t["report"]["verdict"] == t["expected"].get("verdict") else 0
-            for t in agent_traces
-        ]
-    )
-    baseline_correct = np.array(
-        [
-            1 if t["report"]["verdict"] == t["expected"].get("verdict") else 0
-            for t in baseline_traces
-        ]
-    )
-
-    lifts = []
-    for _ in range(n_bootstraps):
-        idxs = rng.integers(0, n, size=n)
-        lifts.append(np.mean(agent_correct[idxs]) - np.mean(baseline_correct[idxs]))
-
-    return {
-        "lift_mean": float(np.mean(lifts)),
-        "ci_lower": float(np.percentile(lifts, 2.5)),
-        "ci_upper": float(np.percentile(lifts, 97.5)),
-    }
 
 
 def run_baselines(split: str, scenarios_dir: str, runs_dir: str) -> None:

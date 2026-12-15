@@ -11,7 +11,7 @@ import glob
 import json
 import streamlit as st
 import pandas as pd
-from pipeline_guard.agent import AgentInvestigator, OllamaClient
+from pipeline_guard.agent import AgentInvestigator
 from pipeline_guard.baseline import BaselineInvestigator, DiffGrepBaseline
 from pipeline_guard.eval.metrics import score_trace_records
 
@@ -102,7 +102,7 @@ def load_all_scenarios():
                     continue
                 try:
                     with open(f, "r", encoding="utf-8") as fp:
-                        data = json.load(f)
+                        data = json.load(fp)
                         s_id = data.get("scenario_id", os.path.basename(f))
                         scenarios[f"[{split.upper()}] {s_id}"] = data
                 except Exception:
@@ -281,43 +281,50 @@ elif page == "📊 Benchmark Dashboard":
                 st.dataframe(pd.DataFrame(cat_rows), use_container_width=True)
 
         st.divider()
-        st.subheader("Official Held-Out Benchmark Comparison (28 Scenarios)")
-        comp_df = pd.DataFrame(
-            [
+        st.subheader("Held-Out Benchmark Comparison (from `eval/runs/`)")
+        heldout_rows = []
+        seen_investigators = set()
+        for r in runs:
+            if not r["has_scores"]:
+                continue
+            with open(r["scores_file"], "r", encoding="utf-8") as f:
+                rs = json.load(f)
+            if rs.get("split") != "heldout":
+                continue
+            inv_name = rs.get("investigator", r["folder_name"])
+            if inv_name in seen_investigators:
+                continue
+            seen_investigators.add(inv_name)
+            traces_list = []
+            with open(r["traces_file"], "r", encoding="utf-8") as tf:
+                for line in tf:
+                    if line.strip():
+                        traces_list.append(json.loads(line))
+            m = score_trace_records(traces_list)
+            e2e_ok = sum(
+                1
+                for t in traces_list
+                if t.get("report", {}).get("verdict") == t.get("expected", {}).get("verdict")
+                and (
+                    t.get("expected", {}).get("verdict") != "CAUSED_BY_CHANGE"
+                    or t.get("report", {}).get("culprit_commit") == t.get("expected", {}).get("culprit_commit")
+                )
+            )
+            heldout_rows.append(
                 {
-                    "Investigator": "AgentInvestigator (qwen2.5:7b)",
-                    "Verdict Accuracy": "75.0%",
-                    "Culprit Accuracy": "79.2%",
-                    "False-Cause Rate": "0.0%",
-                    "Citation Validity": "100.0%",
-                    "Hallucinations": 0,
-                    "End-to-End Correct": "21 / 28 (75.0%)",
-                },
-                {
-                    "Investigator": "BaselineInvestigator (Rule-Based)",
-                    "Verdict Accuracy": "96.4%",
-                    "Culprit Accuracy": "54.2%",
-                    "False-Cause Rate": "25.0%",
-                    "Citation Validity": "100.0%",
-                    "Hallucinations": 0,
-                    "End-to-End Correct": "16 / 28 (57.1%)",
-                },
-                {
-                    "Investigator": "DiffGrepBaseline",
-                    "Verdict Accuracy": "85.7%",
-                    "Culprit Accuracy": "50.0%",
-                    "False-Cause Rate": "25.0%",
-                    "Citation Validity": "100.0%",
-                    "Hallucinations": 0,
-                    "End-to-End Correct": "15 / 28 (53.6%)",
-                },
-            ]
-        )
-        st.dataframe(comp_df, use_container_width=True)
-
-        st.info(
-            "📈 **Statistical Lift over DiffGrepBaseline:** **+21.4%** End-to-End Accuracy (**+29.2%** Culprit Accuracy). **95% Bootstrap Confidence Interval:** `[-3.6%, +46.4%]` (4 scenarios hit Ollama's 600s timeout on local CPU/iGPU)."
-        )
+                    "Investigator": inv_name,
+                    "Verdict Accuracy": f"{m.verdict_accuracy:.1%}",
+                    "Culprit Accuracy": f"{m.culprit_accuracy:.1%}",
+                    "False-Cause Rate": f"{m.false_cause_rate:.1%}",
+                    "Citation Validity": f"{m.citation_validity_rate:.1%}",
+                    "Hallucinations": m.hallucinated_commit_count,
+                    "End-to-End Correct": f"{e2e_ok} / {m.total_scenarios} ({e2e_ok / max(m.total_scenarios, 1):.1%})",
+                }
+            )
+        if heldout_rows:
+            st.dataframe(pd.DataFrame(heldout_rows), use_container_width=True)
+        else:
+            st.info("No held-out runs found in `eval/runs/`.")
 
 
 # =============================================================================
