@@ -169,3 +169,94 @@ def test_agent_hallucinated_commit_rejection(sample_scenario):
 
     assert report.verdict == "INSUFFICIENT_EVIDENCE"
     assert report.culprit_commit is None
+
+
+def test_agent_budget_exhaustion_slices_batched_tool_calls_and_sets_engine(sample_scenario):
+    class BatchedToolLLM(LLMClient):
+        engine = "groq"
+        model_name = "openai/gpt-oss-120b"
+        digest = "groq-id"
+
+        def __init__(self):
+            self.calls = 0
+
+        def chat(self, messages, tools=None, temperature=0.0, seed=42) -> LLMResponse:
+            self.calls += 1
+            if self.calls == 1:
+                return LLMResponse(
+                    content="",
+                    tool_calls=[
+                        {"id": "tc1", "function": {"name": "get_historical_error_rate", "arguments": {"service": "auth-service", "endpoint": "/api/v1/login"}}},
+                        {"id": "tc2", "function": {"name": "search_changelog", "arguments": {"service_ref": "auth-service"}}},
+                    ],
+                    model=self.model_name,
+                    model_digest=self.digest,
+                    latency_seconds=0.01,
+                    raw_response={},
+                )
+            # Forced finalization: assistant message must have only 1 tool_call matching the 1 tool reply
+            assistant_msg = next(m for m in messages if m.get("role") == "assistant")
+            tool_msgs = [m for m in messages if m.get("role") == "tool"]
+            assert len(assistant_msg["tool_calls"]) == 1
+            assert len(tool_msgs) == 1
+            assert tools is None
+            return LLMResponse(
+                content=json.dumps({
+                    "verdict": "NO_CHANGE_RESPONSIBLE",
+                    "culprit_commit": None,
+                    "mechanism": "Within normal baseline.",
+                    "evidence_ids": [],
+                    "remediation": None,
+                    "confidence": 0.9,
+                }),
+                tool_calls=[],
+                model=self.model_name,
+                model_digest=self.digest,
+                latency_seconds=0.01,
+                raw_response={},
+            )
+
+    agent = AgentInvestigator(llm_client=BatchedToolLLM(), max_tool_calls=1)
+    report, tool_outputs = agent.investigate(
+        sample_scenario["anomaly"], sample_scenario["changelog"]
+    )
+    assert report.verdict == "NO_CHANGE_RESPONSIBLE"
+    assert report.engine == "groq"
+    assert report.model == "openai/gpt-oss-120b"
+    assert report.tool_calls == 1
+    assert len(tool_outputs) == 1
+    assert report.confidence == 0.95
+
+
+def test_agent_rejects_whitespace_or_one_char_culprit(sample_scenario):
+    class BadCulpritLLM(LLMClient):
+        engine = "ollama"
+        model_name = "qwen2.5:7b"
+        digest = "d"
+
+        def __init__(self, bad_id: str):
+            self.bad_id = bad_id
+
+        def chat(self, messages, tools=None, temperature=0.0, seed=42) -> LLMResponse:
+            return LLMResponse(
+                content=json.dumps({
+                    "verdict": "CAUSED_BY_CHANGE",
+                    "culprit_commit": self.bad_id,
+                    "mechanism": "Guessed commit.",
+                    "evidence_ids": [],
+                    "remediation": None,
+                    "confidence": 0.9,
+                }),
+                tool_calls=[],
+                model=self.model_name,
+                model_digest=self.digest,
+                latency_seconds=0.01,
+                raw_response={},
+            )
+
+    for bad in (" ", "a", "a19f3b4_fake"):
+        agent = AgentInvestigator(llm_client=BadCulpritLLM(bad), max_tool_calls=2)
+        report, _ = agent.investigate(sample_scenario["anomaly"], sample_scenario["changelog"])
+        assert report.verdict == "INSUFFICIENT_EVIDENCE"
+        assert report.culprit_commit is None
+        assert report.confidence == 0.1

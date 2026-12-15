@@ -324,3 +324,82 @@ KeyError: 'missing'
     raw_anom = tp_raw.detect_anomalies()[0]
     assert raw_anom["error_type"] == "KeyError"
     assert "pkg/parser.py" in raw_anom["failing_files"]
+
+
+def test_get_commit_rejects_empty_short_and_mangled_ids(tmp_path: Path):
+    repo = _init_temp_git_repo(tmp_path)
+    gp = GitRepoProvider(str(repo), max_commits=10)
+    latest = gp.list_commits()[0]
+    assert gp.get_commit("") is None
+    assert gp.get_commit("   ") is None
+    assert gp.get_commit(latest.commit_id[0]) is None
+    assert gp.get_commit(latest.commit_id + "_extra") is None
+
+    cp = InMemoryChangelogProvider([latest.model_dump()])
+    assert cp.get_commit("") is None
+    assert cp.get_commit(latest.commit_id[:2]) is None
+    assert cp.get_commit(latest.commit_id + "_extra") is None
+
+
+def test_search_commits_since_respects_timezone_offsets():
+    cp = InMemoryChangelogProvider([
+        {
+            "commit_id": "tz_older",
+            "timestamp": "2026-12-13T23:00:00+05:30",  # 17:30Z
+            "author": "a@example.com",
+            "message": "older in UTC",
+            "files_touched": ["a.py"],
+            "service_refs": ["svc"],
+            "diff": "",
+        },
+        {
+            "commit_id": "tz_newer",
+            "timestamp": "2026-12-13T16:00:00-05:00",  # 21:00Z
+            "author": "b@example.com",
+            "message": "newer in UTC",
+            "files_touched": ["b.py"],
+            "service_refs": ["svc"],
+            "diff": "",
+        },
+    ])
+    hits = cp.search_commits(since="2026-12-13T20:00:00Z")
+    assert [c.commit_id for c in hits] == ["tz_newer"]
+
+
+def test_jsonl_sparse_burst_not_surge_and_symptom_filter_honored(tmp_path: Path):
+    now = datetime(2026, 12, 13, 12, 0, 0, tzinfo=timezone.utc)
+    rows = [
+        {
+            "timestamp": (now - timedelta(minutes=25) + timedelta(seconds=i * 30)).isoformat(),
+            "service": "demo-api",
+            "endpoint": "/api/v1/checkout",
+            "status_code": 200,
+            "latency_ms": 20.0,
+        }
+        for i in range(20)
+    ]
+    # Only 3 failing requests in 0.4s inside incident window: must be ERROR_RATE_SPIKE, not TRAFFIC_SURGE
+    for i in range(3):
+        rows.append(
+            {
+                "timestamp": (now - timedelta(seconds=1) + timedelta(milliseconds=i * 200)).isoformat(),
+                "service": "demo-api",
+                "endpoint": "/api/v1/checkout",
+                "status_code": 500,
+                "latency_ms": 25.0,
+                "error": "RuntimeError: boom",
+            }
+        )
+
+    log_file = tmp_path / "sparse.jsonl"
+    _write_jsonl(log_file, rows)
+    tp = JsonlLogTelemetryProvider(str(log_file), default_service="demo-api", incident_window_minutes=10)
+    assert tp.get_baseline_stats("demo-api")["traffic_surge_detected"] is False
+    anomalies = tp.detect_anomalies()
+    assert anomalies[0]["anomaly_type"] == "ERROR_RATE_SPIKE"
+
+    # Explicit --symptom latency must return latency anomaly instead of falling back to 5xx
+    lat_anoms = tp.detect_anomalies(service="demo-api", symptom="latency")
+    assert len(lat_anoms) == 1
+    assert lat_anoms[0]["anomaly_type"] == "LATENCY_REGRESSION"
+    assert lat_anoms[0]["metric"] == "latency_p95_ms"

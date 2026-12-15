@@ -533,7 +533,8 @@ def test_groq_client_recovers_valid_tool_call_and_retries_when_tools_none(monkey
     )
     assert len(resp.tool_calls) == 1
     assert resp.tool_calls[0]["function"]["name"] == "get_commit"
-    assert resp.tool_calls[0]["function"]["arguments"] == {"commit_id": "5a06fc57"}
+    assert isinstance(resp.tool_calls[0]["function"]["arguments"], str)
+    assert json.loads(resp.tool_calls[0]["function"]["arguments"]) == {"commit_id": "5a06fc57"}
 
     # Case 2: tools=None and model attempts a tool call -> retry once with no-tools reminder
     class _FakeResp:
@@ -617,3 +618,68 @@ def test_env_loading_and_cli_config_set_groq_key(tmp_path: Path, monkeypatch, ca
     out = capsys.readouterr().out
     assert "configured" in out
     assert "gsk_test_1234567890" not in out  # never leak secret to stdout
+
+
+def test_flask_middleware_logs_success_and_unhandled_500_error(tmp_path: Path):
+    flask = pytest.importorskip("flask")
+    from pipeline_guard.middleware.flask_jsonl import register_jsonl_logging
+
+    log_file = tmp_path / "flask_requests.jsonl"
+    app = flask.Flask(__name__)
+    register_jsonl_logging(app, log_path=str(log_file), service="flask-api")
+
+    @app.route("/ok")
+    def ok_route():
+        return {"status": "ok"}
+
+    @app.route("/boom")
+    def boom_route():
+        return 1 / 0
+
+    client = app.test_client()
+    assert client.get("/ok").status_code == 200
+    assert client.get("/boom").status_code == 500
+
+    records = [
+        json.loads(line)
+        for line in log_file.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert len(records) == 2
+    assert records[0]["status_code"] == 200
+    assert records[0]["error"] is None
+    assert records[1]["status_code"] == 500
+    assert "ZeroDivisionError" in records[1]["error"]
+
+
+def test_cli_investigate_reads_config_yaml_max_tool_calls(tmp_path: Path, monkeypatch):
+    repo, log_path, bad_sha = _create_repo_and_logs(tmp_path)
+    (tmp_path / "config.yaml").write_text("llm:\n  max_tool_calls: 11\n", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    captured = {}
+
+    class CaptureInvestigator:
+        def __init__(self, llm_client, max_tool_calls, temperature, seed):
+            captured["max_tool_calls"] = max_tool_calls
+            captured["temperature"] = temperature
+            captured["seed"] = seed
+
+        def investigate(self, **kwargs):
+            from pipeline_guard.models.report import RootCauseReport
+            return RootCauseReport(
+                verdict="NO_CHANGE_RESPONSIBLE",
+                culprit_commit=None,
+                mechanism="ok",
+                evidence_ids=[],
+                confidence=0.8,
+                engine="ollama",
+                model="qwen2.5:7b",
+            ), []
+
+    monkeypatch.setattr("pipeline_guard.create_llm_client", lambda **kwargs: ScriptedRealRepoLLM(bad_sha))
+    monkeypatch.setattr("pipeline_guard.AgentInvestigator", CaptureInvestigator)
+
+    rc = cli_main(["investigate", "--repo", str(repo), "--logs", str(log_path), "--json"])
+    assert rc == 0
+    assert captured["max_tool_calls"] == 11
