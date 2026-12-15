@@ -74,6 +74,8 @@ class LLMResponse:
 class LLMClient(ABC):
     """Abstract interface for LLM interaction."""
 
+    engine: str = "unknown"
+
     @abstractmethod
     def chat(
         self,
@@ -90,6 +92,8 @@ class OllamaClient(LLMClient):
     Ollama LLM implementation.
     Queries local Ollama endpoint and attaches exact SHA digest per call.
     """
+
+    engine = "ollama"
 
     def __init__(
         self,
@@ -140,7 +144,9 @@ class OllamaClient(LLMClient):
             "stream": False,
             "options": {
                 "temperature": temperature,
-                "seed": seed
+                "seed": seed,
+                "num_ctx": 8192,
+                "num_predict": 512,
             }
         }
         if tools:
@@ -180,6 +186,7 @@ class GroqClient(LLMClient):
 
     DEFAULT_MODEL = "openai/gpt-oss-120b"
     USER_AGENT = "pipelineguard/0.2.0"
+    engine = "groq"
 
     def __init__(
         self,
@@ -301,7 +308,7 @@ class GroqClient(LLMClient):
                                 tool_calls=[{
                                     "id": "call_recovered_0",
                                     "type": "function",
-                                    "function": {"name": fn_name, "arguments": args},
+                                    "function": {"name": fn_name, "arguments": json.dumps(args)},
                                 }],
                                 model=self.model_name,
                                 model_digest=None,

@@ -6,23 +6,13 @@ and automatic anomaly detection from real structured JSONL HTTP logs.
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 import json
 import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from pipeline_guard.providers.base import TelemetryProvider
-
-
-def _parse_iso_timestamp(raw: str) -> datetime:
-    text = raw.strip()
-    if text.endswith("Z"):
-        text = text[:-1] + "+00:00"
-    dt = datetime.fromisoformat(text)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+from pipeline_guard.providers.base import TelemetryProvider, parse_iso_timestamp
 
 
 def _percentile(values: List[float], pct: float) -> float:
@@ -111,7 +101,7 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
                 try:
                     raw = json.loads(stripped)
                     ts_str = str(raw["timestamp"])
-                    ts = _parse_iso_timestamp(ts_str)
+                    ts = parse_iso_timestamp(ts_str)
                     parsed.append(
                         LogEntry(
                             timestamp=ts_str,
@@ -170,7 +160,7 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
 
     @staticmethod
     def _window_rps(entries: List[LogEntry]) -> float:
-        if not entries:
+        if len(entries) < 2:
             return 0.0
         span = (entries[-1].ts - entries[0].ts).total_seconds()
         effective_span = max(span, 1.0)
@@ -199,16 +189,16 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
         variance = sum((r - mean_err) ** 2 for r in rates) / len(rates)
         return round(mean_err, 4), round(math.sqrt(variance), 4)
 
-    def get_historical_error_rate(self, service: str, endpoint: str) -> Dict[str, Any]:
-        base = self._filter_entries(self.baseline_entries, service=service, endpoint=endpoint)
-        if not base:
-            base = self._filter_entries(self.baseline_entries, endpoint=endpoint)
-        inc = self._filter_entries(self.incident_entries, service=service, endpoint=endpoint)
-
+    def _error_rate_stats(
+        self,
+        service: str,
+        endpoint: str,
+        base: List[LogEntry],
+        inc: List[LogEntry],
+    ) -> Dict[str, Any]:
         mean_err, std_err = self._bucketed_error_stats(base)
         p99_err = round(min(1.0, mean_err + 3 * std_err), 4)
         inc_err = round(sum(1 for e in inc if e.is_error) / len(inc), 4) if inc else 0.0
-
         return {
             "service": service,
             "endpoint": endpoint,
@@ -221,15 +211,22 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
             "baseline_status": "ESTABLISHED" if base else "NO_BASELINE_DATA",
         }
 
-    def get_latency_history(self, service: str, endpoint: str) -> Dict[str, Any]:
+    def get_historical_error_rate(self, service: str, endpoint: str) -> Dict[str, Any]:
         base = self._filter_entries(self.baseline_entries, service=service, endpoint=endpoint)
         if not base:
             base = self._filter_entries(self.baseline_entries, endpoint=endpoint)
         inc = self._filter_entries(self.incident_entries, service=service, endpoint=endpoint)
+        return self._error_rate_stats(service, endpoint, base, inc)
 
+    @staticmethod
+    def _latency_stats(
+        service: str,
+        endpoint: str,
+        base: List[LogEntry],
+        inc: List[LogEntry],
+    ) -> Dict[str, Any]:
         base_lat = [e.latency_ms for e in base]
         inc_lat = [e.latency_ms for e in inc]
-
         return {
             "service": service,
             "endpoint": endpoint,
@@ -242,9 +239,14 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
             "unit": "ms",
         }
 
-    def get_baseline_stats(self, service: str) -> Dict[str, Any]:
-        base = self._filter_entries(self.baseline_entries, service=service)
-        inc = self._filter_entries(self.incident_entries, service=service)
+    def get_latency_history(self, service: str, endpoint: str) -> Dict[str, Any]:
+        base = self._filter_entries(self.baseline_entries, service=service, endpoint=endpoint)
+        if not base:
+            base = self._filter_entries(self.baseline_entries, endpoint=endpoint)
+        inc = self._filter_entries(self.incident_entries, service=service, endpoint=endpoint)
+        return self._latency_stats(service, endpoint, base, inc)
+
+    def _baseline_stats(self, service: str, base: List[LogEntry], inc: List[LogEntry]) -> Dict[str, Any]:
         if not base and not inc:
             base = self.baseline_entries
             inc = self.incident_entries
@@ -255,7 +257,7 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
         slo = 0.999
         allowed_err = 1.0 - slo
         burn_rate = round(inc_err / allowed_err, 2) if allowed_err > 0 else 1.0
-        traffic_surge = base_rps > 0 and observed_rps >= base_rps * 2.5
+        traffic_surge = base_rps > 0 and len(inc) >= 10 and observed_rps >= base_rps * 2.5
 
         return {
             "service": service,
@@ -265,6 +267,11 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
             "error_budget_burn_rate": burn_rate,
             "traffic_surge_detected": traffic_surge,
         }
+
+    def get_baseline_stats(self, service: str) -> Dict[str, Any]:
+        base = self._filter_entries(self.baseline_entries, service=service)
+        inc = self._filter_entries(self.incident_entries, service=service)
+        return self._baseline_stats(service, base, inc)
 
     def inspect_endpoint_changes(
         self,
@@ -403,22 +410,40 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
         Detects candidate anomalies comparing incident window vs. baseline window.
         Supports optional manual filtering/overrides (`service`, `endpoint`, `symptom`).
         """
+        base_by_svc: Dict[str, List[LogEntry]] = defaultdict(list)
+        base_by_svc_ep: Dict[Tuple[str, str], List[LogEntry]] = defaultdict(list)
+        base_by_ep: Dict[str, List[LogEntry]] = defaultdict(list)
+        for entry in self.baseline_entries:
+            svc_key = entry.service.lower()
+            base_by_svc[svc_key].append(entry)
+            base_by_svc_ep[(svc_key, entry.endpoint)].append(entry)
+            base_by_ep[entry.endpoint].append(entry)
+
+        inc_by_svc: Dict[str, List[LogEntry]] = defaultdict(list)
+        inc_by_svc_ep: Dict[Tuple[str, str], List[LogEntry]] = defaultdict(list)
+        for entry in self.incident_entries:
+            svc_key = entry.service.lower()
+            inc_by_svc[svc_key].append(entry)
+            inc_by_svc_ep[(svc_key, entry.endpoint)].append(entry)
+
         services = [service] if service else sorted({e.service for e in self.incident_entries})
         candidates: List[Tuple[float, Dict[str, Any]]] = []
         sym_lower = symptom.lower().strip() if symptom else None
 
         for svc in services:
-            svc_stats = self.get_baseline_stats(svc)
-            svc_inc = self._filter_entries(self.incident_entries, service=svc)
+            svc_key = svc.lower().strip()
+            svc_base = base_by_svc.get(svc_key, [])
+            svc_inc = inc_by_svc.get(svc_key, [])
             if not svc_inc:
                 continue
 
+            svc_stats = self._baseline_stats(svc, svc_base, svc_inc)
             eps = [endpoint] if endpoint else sorted({e.endpoint for e in svc_inc})
 
             # Check service-wide traffic surge with failures/slowness
             svc_err = sum(1 for e in svc_inc if e.is_error) / len(svc_inc)
             if svc_stats["traffic_surge_detected"] and (svc_err >= 0.05 or sym_lower in ("traffic", "surge", "rps")):
-                top_ep = endpoint or max(eps, key=lambda ep: sum(1 for e in svc_inc if e.endpoint == ep))
+                top_ep = endpoint or max(eps, key=lambda ep: len(inc_by_svc_ep.get((svc_key, ep), [])))
                 candidates.append((
                     200.0 + svc_stats["observed_rps"],
                     {
@@ -432,13 +457,14 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
                 ))
 
             for ep in eps:
-                ep_inc = self._filter_entries(self.incident_entries, service=svc, endpoint=ep)
-                ep_base = self._filter_entries(self.baseline_entries, service=svc, endpoint=ep)
+                ep_inc = inc_by_svc_ep.get((svc_key, ep), [])
                 if not ep_inc:
                     continue
+                ep_base = base_by_svc_ep.get((svc_key, ep), [])
+                stat_base = ep_base if ep_base else base_by_ep.get(ep, [])
 
-                err_info = self.get_historical_error_rate(svc, ep)
-                lat_info = self.get_latency_history(svc, ep)
+                err_info = self._error_rate_stats(svc, ep, stat_base, ep_inc)
+                lat_info = self._latency_stats(svc, ep, stat_base, ep_inc)
 
                 inc_5xx = sum(1 for e in ep_inc if e.is_5xx) / len(ep_inc)
                 inc_4xx = sum(1 for e in ep_inc if e.is_4xx) / len(ep_inc)
@@ -505,13 +531,11 @@ class JsonlLogTelemetryProvider(TelemetryProvider):
                     ))
 
         if sym_lower:
-            filtered = [
+            candidates = [
                 (score, anom)
                 for score, anom in candidates
                 if sym_lower in anom["metric"].lower() or sym_lower in anom["anomaly_type"].lower()
             ]
-            if filtered:
-                candidates = filtered
 
         # If manual service/endpoint/symptom were explicitly supplied and nothing tripped thresholds,
         # construct a targeted anomaly descriptor from the raw incident window so investigation still runs.

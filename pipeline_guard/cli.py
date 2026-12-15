@@ -49,9 +49,9 @@ def _build_parser() -> argparse.ArgumentParser:
     inv.add_argument("--provider", choices=["ollama", "groq"], default=None, help="LLM provider (ollama or groq)")
     inv.add_argument("--model", default=None, help="Model name override")
     inv.add_argument("--ollama-url", default=None, help="Ollama server URL (default: http://localhost:11434)")
-    inv.add_argument("--max-tool-calls", type=int, default=6, help="Max ReAct tool calls (default: 6)")
-    inv.add_argument("--temperature", type=float, default=0.0, help="LLM temperature (default: 0.0)")
-    inv.add_argument("--seed", type=int, default=42, help="LLM seed (default: 42)")
+    inv.add_argument("--max-tool-calls", type=int, default=None, help="Max ReAct tool calls (default: config.yaml or 6)")
+    inv.add_argument("--temperature", type=float, default=None, help="LLM temperature (default: config.yaml or 0.0)")
+    inv.add_argument("--seed", type=int, default=None, help="LLM seed (default: config.yaml or 42)")
     inv.add_argument("--json", action="store_true", dest="json_output", help="Emit machine-readable JSON only")
 
     # ── eval ─────────────────────────────────────────────────────────────────
@@ -124,6 +124,10 @@ def _cmd_investigate(args: argparse.Namespace) -> int:
     if not model and provider == llm_cfg.get("provider", "ollama"):
         model = llm_cfg.get("model")
 
+    max_tool_calls = args.max_tool_calls if args.max_tool_calls is not None else int(llm_cfg.get("max_tool_calls", 6))
+    temperature = args.temperature if args.temperature is not None else float(llm_cfg.get("temperature", 0.0))
+    seed = args.seed if args.seed is not None else int(llm_cfg.get("seed", 42))
+
     console = Console(stderr=args.json_output)
 
     def on_step(event: str, payload: Dict[str, Any]) -> None:
@@ -171,9 +175,9 @@ def _cmd_investigate(args: argparse.Namespace) -> int:
             provider=provider,
             model=model,
             ollama_url=ollama_url,
-            max_tool_calls=args.max_tool_calls,
-            temperature=args.temperature,
-            seed=args.seed,
+            max_tool_calls=max_tool_calls,
+            temperature=temperature,
+            seed=seed,
             on_step=on_step,
             traceback_path=tb_path,
             traceback_text=tb_text,

@@ -4,6 +4,8 @@ Enforces strict RootCauseReport schema and explicit validation rules.
 No silent fallbacks.
 """
 
+import json
+import re
 from typing import Literal, Optional, List, Dict, Any, Tuple
 from pydantic import BaseModel, Field, model_validator
 
@@ -61,3 +63,37 @@ def validate_report(
 
     is_valid = len(errors) == 0
     return is_valid, errors
+
+
+def extract_json_object(text: Optional[str]) -> Optional[Dict[str, Any]]:
+    """Extract a JSON object from raw text, fenced markdown JSON, or outer braces."""
+    if not text:
+        return None
+    stripped = text.strip()
+    try:
+        obj = json.loads(stripped)
+        if isinstance(obj, dict):
+            return obj
+    except Exception:
+        pass
+
+    match = re.search(r"```(?:json)?\s*(\{.*\})\s*```", stripped, re.DOTALL)
+    if match:
+        try:
+            obj = json.loads(match.group(1))
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            pass
+
+    start = stripped.find("{")
+    end = stripped.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        try:
+            obj = json.loads(stripped[start : end + 1])
+            if isinstance(obj, dict):
+                return obj
+        except Exception:
+            pass
+
+    return None

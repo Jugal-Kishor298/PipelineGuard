@@ -4,8 +4,44 @@ Decouples investigation tools from synthetic vs. real-repository data sources.
 """
 
 from abc import ABC, abstractmethod
+from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 from pipeline_guard.models.commit import CommitRecord
+
+
+def parse_iso_timestamp(raw: str) -> datetime:
+    """Parse an ISO-8601 timestamp string into a UTC-aware datetime."""
+    text = raw.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def is_before_since(commit_timestamp: str, since: str) -> bool:
+    """Compare commit timestamp against a `since` filter using UTC datetimes when valid ISO."""
+    try:
+        return parse_iso_timestamp(commit_timestamp) < parse_iso_timestamp(since)
+    except ValueError:
+        return commit_timestamp < since
+
+
+def match_commit_id(commits: List[CommitRecord], commit_id: str) -> Optional[CommitRecord]:
+    """Match an exact commit ID or an unambiguous >=4-char prefix (never empty/1-char)."""
+    target = (commit_id or "").strip().lower()
+    if not target:
+        return None
+    for commit in commits:
+        if commit.commit_id.lower() == target:
+            return commit
+    if len(target) < 4:
+        return None
+    for commit in commits:
+        if commit.commit_id.lower().startswith(target):
+            return commit
+    return None
 
 
 class ChangelogProvider(ABC):

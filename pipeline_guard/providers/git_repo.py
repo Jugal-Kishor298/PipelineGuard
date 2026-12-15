@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 import yaml
 
 from pipeline_guard.models.commit import CommitRecord
-from pipeline_guard.providers.base import ChangelogProvider
+from pipeline_guard.providers.base import ChangelogProvider, is_before_since, match_commit_id
 
 
 DEFAULT_IGNORE_PATHS: List[str] = [
@@ -199,6 +199,29 @@ class GitRepoProvider(ChangelogProvider):
         self._commits_cache = commits
         return self._commits_cache
 
+    def _prefetch_diffs(self) -> None:
+        """Populate diff cache for recent commits in a single `git log` invocation."""
+        args = [
+            "log",
+            f"-n{self.max_commits}",
+            "--abbrev=8",
+            "--format=%x1e%h%x1f",
+            "--patch",
+            "--no-color",
+        ]
+        if self.since:
+            args.append(f"--since={self.since}")
+        proc = self._run_git(args)
+        if proc.returncode != 0:
+            return
+        for record in proc.stdout.split("\x1e"):
+            if "\x1f" not in record:
+                continue
+            sha_raw, patch_raw = record.split("\x1f", 1)
+            sha = sha_raw.strip()
+            if sha and sha not in self._diff_cache:
+                self._diff_cache[sha] = self._filter_patch(patch_raw)
+
     def _fetch_diff(self, commit_id: str) -> str:
         if commit_id in self._diff_cache:
             return self._diff_cache[commit_id]
@@ -219,12 +242,16 @@ class GitRepoProvider(ChangelogProvider):
         since: Optional[str] = None,
     ) -> List[CommitRecord]:
         commits = self._load_commits()
+        uncached = sum(1 for c in commits if c.commit_id not in self._diff_cache)
+        if uncached > 1:
+            self._prefetch_diffs()
+
         query_clean = query.strip().lower() if query else None
         svc_clean = service_ref.strip().lower() if service_ref else None
 
         matched: List[CommitRecord] = []
         for commit in commits:
-            if since and commit.timestamp < since:
+            if since and is_before_since(commit.timestamp, since):
                 continue
 
             matches_service = commit.matches_service_or_endpoint(svc_clean) if svc_clean else True
@@ -239,7 +266,7 @@ class GitRepoProvider(ChangelogProvider):
                 if meta_hit:
                     matches_query = True
                 else:
-                    diff_text = commit.diff or self._fetch_diff(commit.commit_id)
+                    diff_text = commit.diff or self._diff_cache.get(commit.commit_id) or self._fetch_diff(commit.commit_id)
                     commit.diff = diff_text
                     matches_query = query_clean in diff_text.lower()
 
@@ -254,19 +281,21 @@ class GitRepoProvider(ChangelogProvider):
 
             if is_match:
                 if not commit.diff:
-                    commit.diff = self._fetch_diff(commit.commit_id)
+                    commit.diff = self._diff_cache.get(commit.commit_id, "")
                 matched.append(commit)
 
         return matched
 
     def get_commit(self, commit_id: str) -> Optional[CommitRecord]:
-        target = commit_id.strip().lower()
         commits = self._load_commits()
-        for commit in commits:
-            c_id = commit.commit_id.lower()
-            if c_id == target or c_id.startswith(target) or target.startswith(c_id):
-                diff_text = commit.diff or self._fetch_diff(commit.commit_id)
-                return commit.model_copy(update={"diff": diff_text})
+        matched = match_commit_id(commits, commit_id)
+        if matched:
+            diff_text = matched.diff or self._fetch_diff(matched.commit_id)
+            return matched.model_copy(update={"diff": diff_text})
+
+        target = (commit_id or "").strip().lower()
+        if len(target) < 4:
+            return None
 
         # Fallback: check if git directly knows a full/partial SHA outside max_commits
         proc = self._run_git(

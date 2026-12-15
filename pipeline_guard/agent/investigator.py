@@ -7,13 +7,12 @@ configurable tool budget, one JSON-repair retry, forced finalization, and eviden
 import hashlib
 import importlib.resources
 import json
-import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from pipeline_guard.agent.llm_client import LLMClient, OllamaClient
 from pipeline_guard.baseline.base import BaseInvestigator
 from pipeline_guard.models.commit import CommitRecord
-from pipeline_guard.models.report import RootCauseReport
+from pipeline_guard.models.report import RootCauseReport, extract_json_object
 from pipeline_guard.providers.base import ChangelogProvider, TelemetryProvider
 from pipeline_guard.tools import ToolContext, ToolRegistry, default_tool_registry
 
@@ -126,16 +125,14 @@ class AgentInvestigator(BaseInvestigator):
                 )
 
                 if resp.tool_calls:
+                    executed_calls = resp.tool_calls[:tool_budget]
                     messages.append({
                         "role": "assistant",
                         "content": resp.content or "",
-                        "tool_calls": resp.tool_calls,
+                        "tool_calls": executed_calls,
                     })
 
-                    for tc in resp.tool_calls:
-                        if tool_budget <= 0:
-                            break
-
+                    for tc in executed_calls:
                         func = tc.get("function", {})
                         fn_name = func.get("name")
                         fn_args = func.get("arguments", {})
@@ -241,7 +238,7 @@ class AgentInvestigator(BaseInvestigator):
                 evidence_ids=valid_evidence_ids,
                 remediation=None,
                 confidence=0.0,
-                engine=getattr(self.client, "model_name", "ollama"),
+                engine=getattr(self.client, "engine", "ollama"),
                 model=getattr(self.client, "model_name", "qwen2.5:7b"),
                 model_digest=getattr(self.client, "digest", None),
                 seed=self.seed,
@@ -296,7 +293,7 @@ class AgentInvestigator(BaseInvestigator):
                 evidence_ids=[],
                 remediation=None,
                 confidence=0.0,
-                engine=getattr(self.client, "model_name", "ollama"),
+                engine=getattr(self.client, "engine", "ollama"),
                 model=getattr(self.client, "model_name", "qwen2.5:7b"),
                 model_digest=getattr(self.client, "digest", None),
                 seed=self.seed,
@@ -314,7 +311,8 @@ class AgentInvestigator(BaseInvestigator):
         if verdict not in ("CAUSED_BY_CHANGE", "NO_CHANGE_RESPONSIBLE", "INSUFFICIENT_EVIDENCE"):
             verdict = "INSUFFICIENT_EVIDENCE"
 
-        culprit = parsed_data.get("culprit_commit")
+        culprit_raw = parsed_data.get("culprit_commit")
+        culprit = str(culprit_raw).strip() if culprit_raw is not None else None
         known_commits = {c.get("commit_id") for c in changelog if "commit_id" in c}
 
         if verdict == "CAUSED_BY_CHANGE":
@@ -322,7 +320,7 @@ class AgentInvestigator(BaseInvestigator):
                 verdict = "INSUFFICIENT_EVIDENCE"
                 culprit = None
             elif culprit not in known_commits:
-                matched = ctx.changelog_provider.get_commit(str(culprit))
+                matched = ctx.changelog_provider.get_commit(culprit)
                 if matched:
                     culprit = matched.commit_id
                     if all(c.get("commit_id") != matched.commit_id for c in changelog):
@@ -350,7 +348,7 @@ class AgentInvestigator(BaseInvestigator):
             evidence_ids=clean_eids,
             remediation=parsed_data.get("remediation"),
             confidence=confidence,
-            engine=getattr(self.client, "model_name", "ollama"),
+            engine=getattr(self.client, "engine", "ollama"),
             model=getattr(self.client, "model_name", "qwen2.5:7b"),
             model_digest=getattr(self.client, "digest", None),
             seed=self.seed,
@@ -359,37 +357,7 @@ class AgentInvestigator(BaseInvestigator):
         )
 
     def _extract_json(self, text: Optional[str]) -> Optional[Dict[str, Any]]:
-        if not text:
-            return None
-        text = text.strip()
-        try:
-            obj = json.loads(text)
-            if isinstance(obj, dict):
-                return obj
-        except Exception:
-            pass
-
-        # Regex search for ```json ... ```
-        match = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, re.DOTALL)
-        if match:
-            try:
-                obj = json.loads(match.group(1))
-                if isinstance(obj, dict):
-                    return obj
-            except Exception:
-                pass
-
-        start = text.find("{")
-        end = text.rfind("}")
-        if start != -1 and end != -1 and end > start:
-            try:
-                obj = json.loads(text[start : end + 1])
-                if isinstance(obj, dict):
-                    return obj
-            except Exception:
-                pass
-
-        return None
+        return extract_json_object(text)
 
     def _compute_calibrated_confidence(
         self,

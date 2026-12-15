@@ -18,7 +18,7 @@ import time
 import traceback
 from typing import Optional
 
-from flask import Flask, g, request
+from flask import Flask, g, got_request_exception, request
 
 
 def _format_exception(exc: BaseException) -> str:
@@ -46,10 +46,19 @@ def register_jsonl_logging(
             with open(target, "a", encoding="utf-8") as f:
                 f.write(line)
 
+    def _pg_record_exception(sender, exception: BaseException, **extra):
+        g._pg_error = _format_exception(exception)
+
+    try:
+        got_request_exception.connect(_pg_record_exception, app, weak=False)
+    except Exception:
+        pass
+
     @app.before_request
     def _pg_start_timer():
         g._pg_start = time.perf_counter()
         g._pg_logged = False
+        g._pg_error = None
 
     @app.after_request
     def _pg_log_response(response):
@@ -63,7 +72,7 @@ def register_jsonl_logging(
             "method": request.method,
             "status_code": response.status_code,
             "latency_ms": latency_ms,
-            "error": None,
+            "error": getattr(g, "_pg_error", None),
         })
         g._pg_logged = True
         return response

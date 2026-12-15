@@ -5,7 +5,7 @@ Preserves exact deterministic behavior for unit tests and synthetic benchmark sc
 
 from typing import Any, Dict, List, Optional
 from pipeline_guard.models.commit import CommitRecord
-from pipeline_guard.providers.base import ChangelogProvider, TelemetryProvider
+from pipeline_guard.providers.base import ChangelogProvider, TelemetryProvider, is_before_since, match_commit_id
 
 
 # Default baseline metrics for standard synthetic benchmark services
@@ -104,7 +104,7 @@ class InMemoryChangelogProvider(ChangelogProvider):
         svc_clean = service_ref.strip().lower() if service_ref else None
 
         for commit in self._commits:
-            if since and commit.timestamp < since:
+            if since and is_before_since(commit.timestamp, since):
                 continue
 
             matches_service = commit.matches_service_or_endpoint(svc_clean) if svc_clean else True
@@ -132,12 +132,7 @@ class InMemoryChangelogProvider(ChangelogProvider):
         return matched
 
     def get_commit(self, commit_id: str) -> Optional[CommitRecord]:
-        target = commit_id.strip().lower()
-        for c in self._commits:
-            c_id = c.commit_id.lower()
-            if c_id == target or c_id.startswith(target) or target.startswith(c_id):
-                return c
-        return None
+        return match_commit_id(self._commits, commit_id)
 
 
 class MockTelemetryProvider(TelemetryProvider):
@@ -147,12 +142,10 @@ class MockTelemetryProvider(TelemetryProvider):
         self,
         anomaly: Optional[Dict[str, Any]] = None,
         changelog: Optional[List[Dict[str, Any]]] = None,
-        telemetry_overrides: Optional[Dict[str, Any]] = None,
         service_profiles: Optional[Dict[str, Dict[str, Any]]] = None,
     ):
         self.anomaly = anomaly or {}
         self.changelog = changelog or []
-        self.telemetry_overrides = telemetry_overrides or {}
         self.service_profiles = service_profiles or DEFAULT_SERVICE_PROFILES
 
     def get_historical_error_rate(self, service: str, endpoint: str) -> Dict[str, Any]:
@@ -203,10 +196,6 @@ class MockTelemetryProvider(TelemetryProvider):
             if "TRAFFIC_SURGE" in self.anomaly.get("anomaly_type", "") or "CAMPAIGN" in self.anomaly.get("metric", ""):
                 observed_rps = base_rps * 4.5
                 burn_rate = 8.5
-                traffic_surge = True
-            elif "traffic" in str(self.telemetry_overrides).lower():
-                observed_rps = base_rps * 4.0
-                burn_rate = 7.0
                 traffic_surge = True
 
         return {
