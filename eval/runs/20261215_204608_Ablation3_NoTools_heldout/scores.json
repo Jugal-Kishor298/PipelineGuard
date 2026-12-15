@@ -1,12 +1,12 @@
 {
-  "run_id": "20261208_174442_BaselineInvestigator_RuleBased_dev",
-  "investigator": "BaselineInvestigator_RuleBased",
-  "split": "dev",
-  "timestamp": "20261208_174442",
+  "run_id": "20261215_204608_Ablation3_NoTools_heldout",
+  "investigator": "Ablation3_NoTools",
+  "split": "heldout",
+  "timestamp": "20261215_204608",
   "overall": {
-    "total_scenarios": 16,
-    "verdict_accuracy": 0.875,
-    "culprit_accuracy": 0.6667,
+    "total_scenarios": 28,
+    "verdict_accuracy": 0.8571,
+    "culprit_accuracy": 0.9167,
     "false_cause_rate": 0.5,
     "citation_validity_rate": 1.0,
     "hallucinated_commit_count": 0
@@ -21,7 +21,7 @@
       "hallucinated_commit_count": 0
     },
     "cat-2": {
-      "total_scenarios": 1,
+      "total_scenarios": 4,
       "verdict_accuracy": 1.0,
       "culprit_accuracy": 1.0,
       "false_cause_rate": 0.0,
@@ -29,17 +29,17 @@
       "hallucinated_commit_count": 0
     },
     "cat-3": {
-      "total_scenarios": 3,
-      "verdict_accuracy": 1.0,
-      "culprit_accuracy": 0.0,
+      "total_scenarios": 4,
+      "verdict_accuracy": 0.75,
+      "culprit_accuracy": 0.75,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
     },
     "cat-4": {
-      "total_scenarios": 2,
-      "verdict_accuracy": 1.0,
-      "culprit_accuracy": 1.0,
+      "total_scenarios": 4,
+      "verdict_accuracy": 0.75,
+      "culprit_accuracy": 0.75,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
@@ -53,15 +53,15 @@
       "hallucinated_commit_count": 0
     },
     "cat-6": {
-      "total_scenarios": 1,
+      "total_scenarios": 4,
       "verdict_accuracy": 1.0,
-      "culprit_accuracy": 0.0,
+      "culprit_accuracy": 1.0,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
     },
     "cat-7": {
-      "total_scenarios": 1,
+      "total_scenarios": 4,
       "verdict_accuracy": 1.0,
       "culprit_accuracy": 1.0,
       "false_cause_rate": 0.0,

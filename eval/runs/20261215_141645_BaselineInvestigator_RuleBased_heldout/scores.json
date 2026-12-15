@@ -1,12 +1,12 @@
 {
-  "run_id": "20261208_174443_DiffGrepBaseline_heldout",
-  "investigator": "DiffGrepBaseline",
+  "run_id": "20261215_141645_BaselineInvestigator_RuleBased_heldout",
+  "investigator": "BaselineInvestigator_RuleBased",
   "split": "heldout",
-  "timestamp": "20261208_174443",
+  "timestamp": "20261215_141645",
   "overall": {
     "total_scenarios": 28,
-    "verdict_accuracy": 0.8571,
-    "culprit_accuracy": 0.5,
+    "verdict_accuracy": 0.9643,
+    "culprit_accuracy": 0.5417,
     "false_cause_rate": 0.25,
     "citation_validity_rate": 1.0,
     "hallucinated_commit_count": 0
@@ -22,8 +22,8 @@
     },
     "cat-2": {
       "total_scenarios": 4,
-      "verdict_accuracy": 0.25,
-      "culprit_accuracy": 0.25,
+      "verdict_accuracy": 1.0,
+      "culprit_accuracy": 1.0,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
@@ -55,7 +55,7 @@
     "cat-6": {
       "total_scenarios": 4,
       "verdict_accuracy": 1.0,
-      "culprit_accuracy": 0.25,
+      "culprit_accuracy": 0.0,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
@@ -63,7 +63,7 @@
     "cat-7": {
       "total_scenarios": 4,
       "verdict_accuracy": 1.0,
-      "culprit_accuracy": 0.5,
+      "culprit_accuracy": 0.25,
       "false_cause_rate": 0.0,
       "citation_validity_rate": 1.0,
       "hallucinated_commit_count": 0
